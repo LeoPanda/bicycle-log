@@ -2,7 +2,7 @@
 
 本ドキュメントは、「**bicycle-log**」システムで提供されている全バックエンドサービス（FastAPI APIエンドポイント）のURL構造、HTTPメソッド、リクエストパラメータ、ヘッダー、リクエストボディ、レスポンス形式、およびエラーハンドリング仕様を明記したものです。
 
-- **対応要件**: `[REQ-F01]`, `[REQ-F02]`, `[REQ-F03]`, `[REQ-F04]`, `[REQ-F05]`, `[REQ-F06]`, `[REQ-F07]`, `[REQ-NF01]`, `[REQ-NF04]`, `[REQ-NF05]`, `[REQ-NF06]`
+- **対応要件**: `[REQ-F01]`, `[REQ-F02]`, `[REQ-F03]`, `[REQ-F04]`, `[REQ-F05]`, `[REQ-F06]`, `[REQ-F07]`, `[REQ-NF01]`, `[REQ-NF03]`, `[REQ-NF04]`, `[REQ-NF05]`, `[REQ-NF06]`, `[REQ-NF10]`
 
 ---
 
@@ -15,12 +15,15 @@
 - **標準タイムゾーン (`[REQ-NF06]`)**: 保存は Aware UTC、入出力は ISO 8601 文字列、表示・ログは JST
 - **DTO分離 & 型同期 (`[REQ-NF04]`)**: すべてのエンドポイントは `schemas/` 配下の Pydantic スキーマを入出力モデルとし、OpenAPI 経由でフロントエンド TypeScript 型と自動同期。
 - **行数制限 (`[REQ-NF01]`)**: 各 API モジュール・サービスは最大 400 行以下に物理分割。
+- **OpenAPI / Swagger UI 公開制御 (`[REQ-NF05]`)**: 開発環境（`DEBUG=True`）のみ `/docs`, `/redoc`, `/openapi.json` を有効化し、**本番環境（`DEBUG=False`）では `docs_url=None`, `redoc_url=None`, `openapi_url=None` により無効化**します。
 
 ### **1.2. 認証 & 認可制御**
 1. **本番運用認証 (Cloud Run IAP) (`[REQ-NF05]`)**
-   - 前段の Identity-Aware Proxy (IAP) より注入される HTTP ヘッダー (`x-goog-authenticated-user-email` / `x-goog-iap-jwt-assertion`) を通じてユーザーアクセス制御が行われます。バックエンド `core/auth.py` にて JWT 二重検証を実施。
-2. **内部 AI・システム制御認証 (X-AI-TOKEN) (`[REQ-NF05]`)**
-   - 内部システム制御API (例: `POST /api/internal/logger/level`) では、HTTP リクエストヘッダー `X-AI-TOKEN` の検証を行います。環境変数 `INTERNAL_AI_TOKEN` と一致しない場合は `401 Unauthorized` を返却します。
+   - 前段の Identity-Aware Proxy (IAP) より注入される HTTP ヘッダー（`X-Goog-IAP-JWT-Assertion` / `X-Goog-Authenticated-User-Email`）を通じてユーザーアクセス制御が行われます。バックエンド `core/auth.py` にて Google IAP 公開鍵（`certs_url`）・`audience`・`iss` の JWT 署名検証を実施します。
+   - **IAP 認証必須対象ルーター（10ルーター）**: `activities`, `analytics`, `bikes`, `place_categories`, `places`, `routes`, `search`, `stay_logs`, `strava`, `tags`
+2. **認証除外・別認証エンドポイント (`[REQ-NF05]`, `[REQ-NF10]`)**
+   - **認証除外**: `GET /api/health`（`?deep=true` 含む）、`GET /api/system/version`、`GET /static/*`
+   - **内部 AI・システム制御認証 (`X-AI-Token`)**: `/api/internal/*`（例: `POST /api/internal/logger/level`）では、HTTP リクエストヘッダー `X-AI-Token` の検証を行います。環境変数 `INTERNAL_AI_TOKEN` と一致しない場合は `401 Unauthorized` を返却します。
 
 ### **1.3. 共通エラーレスポンス構造**
 HTTP ステータスコードが 4xx / 5xx の場合、以下の標準形式でエラー詳細を返却します。500 系のエラーが発生した場合、構造化ログ検索用の `log_id` (UUIDv4) が付与されます。
@@ -38,8 +41,8 @@ HTTP ステータスコードが 4xx / 5xx の場合、以下の標準形式で�
 
 | カテゴリ | HTTPメソッド | パス | 概要 | 認証 | 対応要件ID |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **ヘルスチェック** | `GET` | `/api/health` | バックエンド稼働確認 | 不要 | `[REQ-NF05]` |
-| **内部制御** | `POST` | `/api/internal/logger/level` | ロギングレベルの動的変更 | `X-AI-TOKEN` | `[REQ-NF05]` |
+| **ヘルスチェック** | `GET` | `/api/health` | バックエンド稼働確認（`?deep=true` で DB 疎通確認） | 不要 | `[REQ-NF05]`, `[REQ-NF10]` |
+| **内部制御** | `POST` | `/api/internal/logger/level` | ロギングレベルの動的変更 | `X-AI-Token` | `[REQ-NF05]` |
 | **自転車管理** | `GET` | `/api/bikes` | 自転車一覧取得 | IAP | `[REQ-F01]` |
 | | `POST` | `/api/bikes` | 自転車新規登録 | IAP | `[REQ-F01]` |
 | | `GET` | `/api/bikes/{bike_id}` | 自転車詳細取得 | IAP | `[REQ-F01]` |
@@ -91,14 +94,35 @@ HTTP ステータスコードが 4xx / 5xx の場合、以下の標準形式で�
 ### **3.1. ヘルスチェック API**
 
 #### **`GET /api/health`**
-- **概要**: システムおよびコンテナの健全性を検証します。
-- **リクエストパラメータ**: なし
-- **レスポンス (`200 OK`)**:
+- **概要**: システムおよびコンテナの健全性を検証します。`system-dev-pipeline` V3.1.3（`[REQ-NF10]`）に準拠し、従来の `/api/internal/health` 相当の深いヘルスチェック責務を `GET /api/health?deep=true` へ統合・一本化しています。
+- **クエリパラメータ**:
+  | パラメータ名 | 型 | 必須 | デフォルト | 説明 |
+  | :--- | :--- | :--- | :--- | :--- |
+  | `deep` | `boolean` | 任意 | `false` | `true` 指定時に実 DB クエリ（`SELECT 1`）を実行して DB 疎通を検証 |
+- **レスポンス (`deep=false` / `200 OK`)**:
   ```json
   {
     "status": "ok",
     "project": "bicycle-log",
-    "version": "1.0.0"
+    "version": "2.2.0"
+  }
+  ```
+- **レスポンス (`deep=true` 正常時 / `200 OK`)**:
+  ```json
+  {
+    "status": "ok",
+    "db": "ok",
+    "project": "bicycle-log",
+    "version": "2.2.0"
+  }
+  ```
+- **レスポンス (`deep=true` DB 異常時 / `503 Service Unavailable`)**:
+  ```json
+  {
+    "status": "error",
+    "db": "error",
+    "project": "bicycle-log",
+    "version": "2.2.0"
   }
   ```
 
@@ -109,7 +133,7 @@ HTTP ステータスコードが 4xx / 5xx の場合、以下の標準形式で�
 #### **`POST /api/internal/logger/level`**
 - **概要**: サービスを再起動することなく、オンメモリでルートロガーの出力レベルを動的に更新します。
 - **ヘッダー**:
-  - `X-AI-TOKEN` (string, 必須): 内部認証トークン
+  - `X-AI-Token` (string, 必須): 内部認証トークン
 - **リクエストボディ (`JSON`)**:
   | フィールド名 | 型 | 必須 | 説明 |
   | :--- | :--- | :--- | :--- |
@@ -620,3 +644,4 @@ HTTP ステータスコードが 4xx / 5xx の場合、以下の標準形式で�
 | 1.1 | 2026-09-02 | 1.1.001 | Placeモデルへの `comment` 列追加および `PUT /api/stay-logs/images/{image_id}` 写真コメント更新APIの追加 |
 | 1.2 | 2026-09-30 | 1.2.001 | システムバージョンAPI、横断検索API（`/api/search`）、発着点検出API（`/api/strava/backfill-endpoints`）の追加 |
 | 2.1.0 | 2026-10-28 | 2.1.001 | system-dev-pipeline V2.6 準拠: 全エンドポイントへの要件ID (`[REQ-F01]`〜`[REQ-F07]`, `[REQ-NFxx]`) の完全バインド |
+| 2.2.0 | 2026-12-16 | REV-2.2.001 | system-dev-pipeline V3.1.3 準拠: `/api/health?deep=true` 仕様追加（`/api/internal/health` 統合）、IAP 必須10ルーターと認証除外/別認証 (`X-AI-Token`) 明確化、本番 `DEBUG=False` 時の `/docs` 無効化明記 |

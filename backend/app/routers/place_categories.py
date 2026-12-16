@@ -3,11 +3,12 @@ from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
+from app.core.auth import get_current_user
 from app.core.database import get_session
 from app.schemas.category import PlaceCategoryCreate, PlaceCategoryResponse, PlaceCategoryUpdate
 from app.services import category_service
 
-router = APIRouter(prefix="/api/place-categories", tags=["place-categories"])
+router = APIRouter(prefix="/api/place-categories", tags=["place-categories"], dependencies=[Depends(get_current_user)])
 
 @router.get("", response_model=List[PlaceCategoryResponse])
 def list_categories(session: Session = Depends(get_session)):

@@ -3,11 +3,12 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlmodel import Session
 
+from app.core.auth import get_current_user
 from app.core.database import get_session
 from app.schemas.activity import ActivityCreate, ActivityListResponse, ActivityResponse, ActivityUpdate
 from app.services import activity_service
 
-router = APIRouter(prefix="/api/activities", tags=["activities"])
+router = APIRouter(prefix="/api/activities", tags=["activities"], dependencies=[Depends(get_current_user)])
 
 @router.get("", response_model=ActivityListResponse)
 def list_activities(

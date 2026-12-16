@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import List
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.activity import Activity
 from app.models.bike import Bike
@@ -10,7 +10,7 @@ from app.schemas.bike import BikeCreate, BikeUpdate
 
 
 def list_bikes(session: Session) -> List[Bike]:
-    return session.exec(select(Bike).order_by(Bike.created_at.desc())).all()
+    return list(session.exec(select(Bike).order_by(col(Bike.created_at).desc())).all())
 
 def get_bike(session: Session, bike_id: int) -> Bike:
     bike = session.get(Bike, bike_id)

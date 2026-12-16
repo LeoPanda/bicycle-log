@@ -175,18 +175,12 @@ bicycle-log/
 │   └── vite.config.ts
 │
 ├── docs/                   # システム仕様書・設計ドキュメント群
-│   ├── 要件定義書.md
-│   ├── 技術要件定義書.md
-│   ├── 画面仕様書.md
-│   ├── バックエンドAPI仕様書.md
-│   ├── テーブルスキーマ定義書.md
-│   ├── ビジネスロジック仕様書.md
-│   ├── 定番ルート機能実装計画.md
-│   ├── 本番適用作業手順書.md
-│   └── APIキー安全管理・一元化設計書.md
+│   ├── 設計書/Current/     # 現行バージョン (v2.2.0) の正本設計書群
+│   ├── plans/              # 改訂計画・テスト計画・RTM
+│   └── reports/            # レビュー結果報告書
 │
-├── tests/                  # シナリオテスト・E2E テスト・改訂レポート
-└── rules/                  # システム改訂運用ルール定義
+├── tests/                  # Golden Fixtures・E2E 検証リソース
+└── scripts/                # 状態台帳・Hard Gate・RTM 検証スクリプト
 ```
 
 ---
@@ -203,8 +197,13 @@ bicycle-log/
 ```env
 TZ=Asia/Tokyo
 LOG_LEVEL=DEBUG
-APP_VERSION=1.1
+APP_VERSION=2.2.0
+ENV=development
+DEBUG=true
+ALLOW_LOCAL_AUTH_BYPASS=true
+VITE_ENABLE_MOCK=true
 INTERNAL_AI_TOKEN=your_secure_ai_token
+IAP_AUDIENCE=your_iap_audience
 DATABASE_URL=sqlite:///./data/app.db
 
 # Strava API Credentials
@@ -231,7 +230,7 @@ docker compose up -d --build
 ### 4. 動作確認
 - **フロントエンド UI**: [http://localhost:3000](http://localhost:3000)
 - **バックエンド API ドキュメント (Swagger UI)**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **API ヘルスチェック**: [http://localhost:8000/api/health](http://localhost:8000/api/health)
+- **API ヘルスチェック**: [http://localhost:8000/api/health?deep=true](http://localhost:8000/api/health?deep=true)
 
 ### 5. フロントエンド静的ファイルのビルド（コンテナ反映時）
 コード変更をバックエンド単一コンテナや静的ファイル提供へ反映する際は、以下のビルド手順を実施します。
@@ -261,4 +260,4 @@ cp -r dist/* ../backend/static/
 ## 🔒 ライセンス・運用ルール
 
 - 本システムは個人用途向けのプライベートプロジェクトです。
-- システムの改訂および保守運用については、AI駆動システム開発プロセス標準規約 (System Dev Pipeline Rule V2.6) に規定された改訂ライフサイクル（Single Writer 台帳管理・Shift-Left Hard Gate）に準拠します。
+- システムの改訂および保守運用については、AI駆動システム開発プロセス標準規約 (System Dev Pipeline Rule V3.1.3 / Core Profile A + `+trait:local-api`) に規定された改訂ライフサイクル（`REV-1`〜`REV-6`・Single Writer 台帳管理・Shift-Left Hard Gate）に準拠します。変更履歴は [CHANGELOG.md](./CHANGELOG.md) を参照してください。

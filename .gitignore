@@ -46,3 +46,10 @@ github_errorlog/
 # Antigravity Metrics Raw Turns
 metrics/turns/
 
+# Pipeline Local Knowledge / Metrics / Build Artifacts
+wiki/
+metrics/
+promotions/
+backend/static/
+backend/data/
+

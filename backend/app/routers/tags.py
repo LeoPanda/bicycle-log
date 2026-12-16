@@ -3,11 +3,12 @@ from typing import List
 from fastapi import APIRouter, Depends, status
 from sqlmodel import Session
 
+from app.core.auth import get_current_user
 from app.core.database import get_session
 from app.schemas.tag import TagCreate, TagResponse
 from app.services import tag_service
 
-router = APIRouter(prefix="/api/tags", tags=["tags"])
+router = APIRouter(prefix="/api/tags", tags=["tags"], dependencies=[Depends(get_current_user)])
 
 @router.get("", response_model=List[TagResponse])
 def list_tags(session: Session = Depends(get_session)):

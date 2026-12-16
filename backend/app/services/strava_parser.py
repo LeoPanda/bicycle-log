@@ -2,7 +2,7 @@ import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.activity import Activity
 from app.models.stay_log import StayLog
@@ -95,7 +95,7 @@ def backfill_activity_endpoints(
         cutoff = datetime.now(jst) - timedelta(days=30 * limit_months)
         query = query.where(Activity.start_date >= cutoff)
 
-    activities = session.exec(query.order_by(Activity.start_date.desc())).all()
+    activities = session.exec(query.order_by(col(Activity.start_date).desc())).all()
     total_processed = 0
     total_endpoints_created = 0
 

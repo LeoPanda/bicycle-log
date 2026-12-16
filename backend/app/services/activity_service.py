@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, func, select
+from sqlmodel import Session, col, func, select
 
 from app.models.activity import Activity
 from app.models.bike import Bike
@@ -23,23 +23,25 @@ def list_activities_data(
     per_page: int = 20
 ) -> Dict[str, Any]:
     if sort_by == "stay_count":
-        statement = select(Activity, func.count(StayLog.id).label("stay_cnt")).outerjoin(StayLog, Activity.id == StayLog.activity_id)
+        stmt_with_cnt = select(Activity, func.count(col(StayLog.id)).label("stay_cnt")).outerjoin(
+            StayLog, col(Activity.id) == col(StayLog.activity_id)
+        )
         if bike_id is not None:
-            statement = statement.where(Activity.bike_id == bike_id)
+            stmt_with_cnt = stmt_with_cnt.where(Activity.bike_id == bike_id)
         if q:
             search_pattern = f"%{q}%"
-            statement = statement.where(Activity.name.like(search_pattern))
-        statement = statement.group_by(Activity.id)
+            stmt_with_cnt = stmt_with_cnt.where(col(Activity.name).like(search_pattern))
+        stmt_with_cnt = stmt_with_cnt.group_by(col(Activity.id))
 
-        total = len(session.exec(statement).all())
+        total = len(session.exec(stmt_with_cnt).all())
 
         if sort_order == "asc":
-            statement = statement.order_by(func.count(StayLog.id).asc(), Activity.start_date.desc())
+            stmt_with_cnt = stmt_with_cnt.order_by(func.count(col(StayLog.id)).asc(), col(Activity.start_date).desc())
         else:
-            statement = statement.order_by(func.count(StayLog.id).desc(), Activity.start_date.desc())
+            stmt_with_cnt = stmt_with_cnt.order_by(func.count(col(StayLog.id)).desc(), col(Activity.start_date).desc())
 
         offset = (page - 1) * per_page
-        rows = session.exec(statement.offset(offset).limit(per_page)).all()
+        rows = session.exec(stmt_with_cnt.offset(offset).limit(per_page)).all()
         activities = [row[0] for row in rows]
     else:
         statement = select(Activity)
@@ -47,18 +49,18 @@ def list_activities_data(
             statement = statement.where(Activity.bike_id == bike_id)
         if q:
             search_pattern = f"%{q}%"
-            statement = statement.where(Activity.name.like(search_pattern))
+            statement = statement.where(col(Activity.name).like(search_pattern))
 
         total = len(session.exec(statement).all())
 
-        col = getattr(Activity, sort_by, Activity.start_date)
+        sort_col = col(getattr(Activity, sort_by, Activity.start_date))
         if sort_order == "asc":
-            order_clause = col.asc()
+            order_clause = sort_col.asc()
         else:
-            order_clause = col.desc()
+            order_clause = sort_col.desc()
 
         offset = (page - 1) * per_page
-        activities = session.exec(statement.order_by(order_clause).offset(offset).limit(per_page)).all()
+        activities = list(session.exec(statement.order_by(order_clause).offset(offset).limit(per_page)).all())
 
     results = []
     for act in activities:
@@ -90,7 +92,7 @@ def get_activity_detail(session: Session, activity_id: int) -> Dict[str, Any]:
         place = session.get(Place, s.place_id)
         cat = session.get(PlaceCategory, place.category_id) if (place and place.category_id) else None
         images = session.exec(
-            select(StayLogImage).where(StayLogImage.stay_log_id == s.id).order_by(StayLogImage.display_order.asc())
+            select(StayLogImage).where(StayLogImage.stay_log_id == s.id).order_by(col(StayLogImage.display_order).asc())
         ).all()
         s_dict = s.model_dump()
         s_dict["place_name"] = place.name if place else "不明なスポット"
@@ -143,7 +145,7 @@ def delete_activity(session: Session, activity_id: int) -> None:
     stay_log_ids = [s.id for s in stay_logs if s.id is not None]
 
     if stay_log_ids:
-        images = session.exec(select(StayLogImage).where(StayLogImage.stay_log_id.in_(stay_log_ids))).all()
+        images = session.exec(select(StayLogImage).where(col(StayLogImage.stay_log_id).in_(stay_log_ids))).all()
         for img in images:
             session.delete(img)
 

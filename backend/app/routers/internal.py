@@ -1,20 +1,20 @@
+import hmac
 import logging
 import os
 import subprocess
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, Header, HTTPException, status
-from sqlmodel import Session, text
 
 from app.core.config import settings
-from app.core.database import get_session
+from app.core.database import RESOLVED_DB_PATH
 from app.schemas.internal import LogLevelRequest
 
 router = APIRouter(prefix="/api/internal", tags=["internal"])
 
 def verify_ai_token(x_ai_token: str = Header(None)):
     env_token = os.environ.get("INTERNAL_AI_TOKEN", settings.INTERNAL_AI_TOKEN)
-    if not x_ai_token or x_ai_token != env_token:
+    if not env_token or not x_ai_token or not hmac.compare_digest(x_ai_token, env_token):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized AI Agent Access"
@@ -38,25 +38,8 @@ def set_dynamic_log_level(payload: LogLevelRequest):
 
     return {"status": "success", "current_level": target_level}
 
-@router.get("/health")
-def internal_health_check(session: Session = Depends(get_session)):
-    try:
-        session.exec(text("SELECT 1"))
-        return {
-            "status": "healthy",
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "database": {
-                "connected": True,
-                "engine": "sqlite",
-            },
-        }
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Database health check failed: {str(e)}",
-        )
 
-@router.get("/litestream/status")
+@router.get("/litestream/status", dependencies=[Depends(verify_ai_token)])
 def litestream_status():
     bucket = getattr(settings, "GCS_LITESTREAM_BACKUP_BUCKET", "")
     if not bucket:
@@ -67,17 +50,21 @@ def litestream_status():
         }
 
     try:
+        db_path = RESOLVED_DB_PATH or "/app/data/app.db"
         res = subprocess.run(
-            ["litestream", "replications", "-config", "/etc/litestream.yml"],
+            ["litestream", "generations", "-config", "/etc/litestream.yml", db_path],
             capture_output=True,
             text=True,
             timeout=5,
         )
-        return {
+        payload = {
             "status": "active" if res.returncode == 0 else "degraded",
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "output": res.stdout.strip(),
         }
+        if res.returncode != 0 and res.stderr.strip():
+            payload["error"] = res.stderr.strip()
+        return payload
     except Exception as e:
         return {
             "status": "unknown",

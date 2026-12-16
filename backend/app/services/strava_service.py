@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional
 
 import httpx
 from fastapi import HTTPException, status
-from sqlmodel import Session, or_, select
+from sqlmodel import Session, col, or_, select
 
 from app.core.config import settings
 from app.models.activity import Activity
@@ -45,7 +45,7 @@ def sync_strava_activities(
         )
 
     latest_activity = session.exec(
-        select(Activity).order_by(Activity.start_date.desc())
+        select(Activity).order_by(col(Activity.start_date).desc())
     ).first()
 
     after_timestamp = 0
@@ -86,8 +86,8 @@ def sync_strava_activities(
                 if existing:
                     continue
 
-                start_date_raw = act_data.get("start_date_local") or act_data.get("start_date")
-                start_date = datetime.fromisoformat(start_date_raw.replace("Z", "+09:00"))
+                start_date_raw = act_data.get("start_date_local") or act_data.get("start_date") or ""
+                start_date = datetime.fromisoformat(str(start_date_raw).replace("Z", "+09:00"))
 
                 gear_id = act_data.get("gear_id")
                 assigned_bike_id = None
@@ -106,7 +106,8 @@ def sync_strava_activities(
                         assigned_bike_id = matched_bike.id
                     else:
                         gear_info = fetch_strava_gear(client, access_token, gear_id)
-                        bike_name = gear_info.get("name") if gear_info and gear_info.get("name") else f"Strava Bike ({gear_id})"
+                        gear_name = gear_info.get("name") if gear_info else None
+                        bike_name = str(gear_name) if gear_name else f"Strava Bike ({gear_id})"
                         brand = gear_info.get("brand_name") if gear_info else None
                         model = gear_info.get("model_name") if gear_info else None
                         notes = gear_info.get("description") if gear_info else "Strava APIより自動登録"
@@ -145,6 +146,8 @@ def sync_strava_activities(
                     best_sim = 0.0
                     act_name_str = act_data.get("name", "Strava Ride")
                     for r in routes:
+                        if not r.summary_polyline:
+                            continue
                         sim = calculate_polyline_similarity(
                             summary_poly,
                             r.summary_polyline,

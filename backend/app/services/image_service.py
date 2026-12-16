@@ -7,6 +7,7 @@ from typing import BinaryIO, Union
 from PIL import Image
 
 from app.core.config import settings
+from app.core.database import RESOLVED_DB_PATH
 
 logger = logging.getLogger("app.services.image")
 
@@ -16,7 +17,8 @@ try:
 except ImportError as e:
     logger.debug(f"pillow_heif not available, HEIC support disabled: {e}")
 
-UPLOAD_DIR = os.path.join(os.path.dirname(settings.DATABASE_URL.replace("sqlite:///", "")), "uploads")
+_BASE_DATA_DIR = os.path.dirname(RESOLVED_DB_PATH) if RESOLVED_DB_PATH else "./data"
+UPLOAD_DIR = os.path.join(_BASE_DATA_DIR or ".", "uploads")
 
 def optimize_and_save_image(file_obj_or_bytes: Union[BinaryIO, bytes], filename: str) -> str:
     """
@@ -26,6 +28,7 @@ def optimize_and_save_image(file_obj_or_bytes: Union[BinaryIO, bytes], filename:
     """
     os.makedirs(UPLOAD_DIR, exist_ok=True)
 
+    file_stream: Union[BinaryIO, io.BytesIO]
     if isinstance(file_obj_or_bytes, bytes):
         if not file_obj_or_bytes:
             raise ValueError("アップロードされたファイルが空です。")
@@ -40,7 +43,7 @@ def optimize_and_save_image(file_obj_or_bytes: Union[BinaryIO, bytes], filename:
 
     # Open image with Pillow
     try:
-        img = Image.open(file_stream)
+        img: Image.Image = Image.open(file_stream)
     except Exception as e:
         logger.warning(f"Failed to identify image file '{filename}': {e}")
         raise ValueError("有効な画像ファイル（JPEG, PNG, WebP, HEIC等）を指定してください。")
@@ -48,7 +51,9 @@ def optimize_and_save_image(file_obj_or_bytes: Union[BinaryIO, bytes], filename:
     # Auto-orient if EXIF orientation exists
     try:
         from PIL import ImageOps
-        img = ImageOps.exif_transpose(img)
+        transposed = ImageOps.exif_transpose(img)
+        if transposed is not None:
+            img = transposed
     except Exception as e:
         logger.debug(f"exif_transpose skipped: {e}")
 
@@ -76,7 +81,10 @@ def optimize_and_save_image(file_obj_or_bytes: Union[BinaryIO, bytes], filename:
 
     # GCS Upload check
     gcs_url = None
-    if os.environ.get("GOOGLE_APPLICATION_CREDENTIALS") and settings.GCS_BUCKET_NAME_IMAGES:
+    use_gcs = bool(settings.GCS_BUCKET_NAME_IMAGES) and (
+        settings.ENV == "production" or bool(os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"))
+    )
+    if use_gcs:
         try:
             from google.cloud import storage
             client = storage.Client()
@@ -87,6 +95,9 @@ def optimize_and_save_image(file_obj_or_bytes: Union[BinaryIO, bytes], filename:
             logger.info(f"Uploaded optimized image to GCS: {gcs_url}")
             return gcs_url
         except Exception as e:
+            if settings.ENV == "production":
+                logger.error(f"GCS upload failed in production: {e}")
+                raise RuntimeError(f"GCS image upload failed: {e}") from e
             logger.warning(f"GCS upload failed, falling back to local storage: {e}")
 
     # Fallback to local storage

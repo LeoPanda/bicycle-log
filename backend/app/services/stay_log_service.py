@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.activity import Activity
 from app.models.category import PlaceCategory
@@ -12,7 +12,7 @@ from app.schemas.stay_log import StayLogCreate, StayLogImageUpdate, StayLogUpdat
 
 
 def list_stay_logs(session: Session) -> List[Dict[str, Any]]:
-    stay_logs = session.exec(select(StayLog).order_by(StayLog.arrived_at.desc())).all()
+    stay_logs = session.exec(select(StayLog).order_by(col(StayLog.arrived_at).desc())).all()
     results = []
     for s in stay_logs:
         place = session.get(Place, s.place_id)
@@ -33,7 +33,7 @@ def get_stay_log(session: Session, stay_id: int) -> Dict[str, Any]:
     place = session.get(Place, stay.place_id)
     act = session.get(Activity, stay.activity_id)
     images = session.exec(
-        select(StayLogImage).where(StayLogImage.stay_log_id == stay_id).order_by(StayLogImage.display_order.asc())
+        select(StayLogImage).where(StayLogImage.stay_log_id == stay_id).order_by(col(StayLogImage.display_order).asc())
     ).all()
 
     s_dict = stay.model_dump()
@@ -106,7 +106,7 @@ def update_stay_log_place(session: Session, stay_id: int, place_in: UpdateStayLo
     session.refresh(stay)
 
     images = session.exec(
-        select(StayLogImage).where(StayLogImage.stay_log_id == stay_id).order_by(StayLogImage.display_order.asc())
+        select(StayLogImage).where(StayLogImage.stay_log_id == stay_id).order_by(col(StayLogImage.display_order).asc())
     ).all()
     s_dict = stay.model_dump()
     s_dict["place_name"] = place.name

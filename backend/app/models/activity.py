@@ -1,8 +1,13 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 
 from pydantic import NaiveDatetime
 from sqlmodel import Field, Relationship, SQLModel
+
+if TYPE_CHECKING:
+    from app.models.bike import Bike
+    from app.models.route import Route
+    from app.models.stay_log import StayLog
 
 
 class ActivityBase(SQLModel):

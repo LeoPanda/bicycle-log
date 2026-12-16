@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, func, or_, select
+from sqlmodel import Session, col, func, or_, select
 
 from app.models.activity import Activity
 from app.models.category import PlaceCategory
@@ -117,8 +117,8 @@ def list_places_data(
     per_page: int = 20
 ):
     statement = (
-        select(Place, func.count(StayLog.id).label("visit_count"))
-        .outerjoin(StayLog, Place.id == StayLog.place_id)
+        select(Place, func.count(col(StayLog.id)).label("visit_count"))
+        .outerjoin(StayLog, col(Place.id) == col(StayLog.place_id))
     )
     if category_id is not None:
         statement = statement.where(Place.category_id == category_id)
@@ -126,15 +126,15 @@ def list_places_data(
         search_pattern = f"%{q}%"
         statement = statement.where(
             or_(
-                Place.name.like(search_pattern),
-                Place.address.like(search_pattern)
+                col(Place.name).like(search_pattern),
+                col(Place.address).like(search_pattern)
             )
         )
     statement = statement.group_by(Place.id)
     total = len(session.exec(statement).all())
     offset = (page - 1) * per_page
     rows = session.exec(
-        statement.order_by(func.count(StayLog.id).desc(), Place.name.asc())
+        statement.order_by(func.count(col(StayLog.id)).desc(), col(Place.name).asc())
         .offset(offset)
         .limit(per_page)
     ).all()
@@ -160,13 +160,13 @@ def get_place_detail_data(session: Session, place_id: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Place not found")
     cat = session.get(PlaceCategory, place.category_id) if place.category_id else None
     stay_logs = session.exec(
-        select(StayLog).where(StayLog.place_id == place_id).order_by(StayLog.arrived_at.desc())
+        select(StayLog).where(StayLog.place_id == place_id).order_by(col(StayLog.arrived_at).desc())
     ).all()
     detailed_stays = []
     for s in stay_logs:
         activity = session.get(Activity, s.activity_id) if s.activity_id else None
         images = session.exec(
-            select(StayLogImage).where(StayLogImage.stay_log_id == s.id).order_by(StayLogImage.display_order.asc())
+            select(StayLogImage).where(StayLogImage.stay_log_id == s.id).order_by(col(StayLogImage.display_order).asc())
         ).all()
         s_dict = s.model_dump()
         s_dict["activity_name"] = activity.name if activity else f"アクティビティ #{s.activity_id}"
@@ -234,8 +234,8 @@ def overwrite_place_data(session: Session, place_id: str, place_in: OverwritePla
         session.refresh(current_place)
         target_place = current_place
     else:
-        target_place = session.get(Place, target_place_id)
-        if not target_place:
+        existing_target = session.get(Place, target_place_id)
+        if not existing_target:
             target_place = Place(
                 id=target_place_id,
                 name=place_in.name,
@@ -246,6 +246,7 @@ def overwrite_place_data(session: Session, place_id: str, place_in: OverwritePla
             )
             session.add(target_place)
         else:
+            target_place = existing_target
             target_place.name = place_in.name
             target_place.address = place_in.address
             target_place.latitude = place_in.latitude

@@ -38,12 +38,20 @@ def get_current_user(
         payload = id_token.verify_token(
             x_goog_iap_jwt_assertion,
             requests.Request(),
-            audience=settings.IAP_AUDIENCE
+            audience=settings.IAP_AUDIENCE,
+            certs_url="https://www.gstatic.com/iap/verify/public_key-jwk",
         )
+        if payload.get("iss") != "https://cloud.google.com/iap":
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid IAP JWT issuer.",
+            )
         return AuthenticatedUser(
             user_id=payload.get("sub", ""),
             email=payload.get("email", "")
         )
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"IAP JWT verification failed: {e}")
         raise HTTPException(

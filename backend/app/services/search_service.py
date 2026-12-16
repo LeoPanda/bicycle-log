@@ -1,4 +1,4 @@
-from sqlmodel import Session, or_, select
+from sqlmodel import Session, col, or_, select
 
 from app.models.activity import Activity
 from app.models.category import PlaceCategory
@@ -16,15 +16,15 @@ def search_spots_and_routes_data(session: Session, q: str) -> SearchResponse:
 
     # 1. 滞在スポットの検索 (Place.name, address, comment, もしくはカテゴリ名)
     matched_cat_ids = session.exec(
-        select(PlaceCategory.id).where(PlaceCategory.name.like(search_pattern))
+        select(PlaceCategory.id).where(col(PlaceCategory.name).like(search_pattern))
     ).all()
 
     place_query = select(Place).where(
         or_(
-            Place.name.like(search_pattern),
-            Place.address.like(search_pattern),
-            Place.comment.like(search_pattern),
-            Place.category_id.in_(matched_cat_ids) if matched_cat_ids else False
+            col(Place.name).like(search_pattern),
+            col(Place.address).like(search_pattern),
+            col(Place.comment).like(search_pattern),
+            col(Place.category_id).in_(matched_cat_ids) if matched_cat_ids else False
         )
     ).limit(10)
 
@@ -46,10 +46,12 @@ def search_spots_and_routes_data(session: Session, q: str) -> SearchResponse:
         )
 
     # 2. 定番ルートの検索 (Route.name)
-    route_query = select(Route).where(Route.name.like(search_pattern)).limit(10)
+    route_query = select(Route).where(col(Route.name).like(search_pattern)).limit(10)
     found_routes = session.exec(route_query).all()
     route_results = []
     for r in found_routes:
+        if r.id is None:
+            continue
         linked_count = len(session.exec(select(Activity).where(Activity.route_id == r.id)).all())
         route_results.append(
             RouteSearchResult(

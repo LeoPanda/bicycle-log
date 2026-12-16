@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, Dict, Optional
 
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.activity import Activity
 from app.models.bike import Bike
@@ -35,7 +35,7 @@ def get_dashboard_summary_data(session: Session) -> DashboardResponse:
     total_stay_spots = len(places)
 
     recent_activities = session.exec(
-        select(Activity).order_by(Activity.start_date.desc()).limit(5)
+        select(Activity).order_by(col(Activity.start_date).desc()).limit(5)
     ).all()
 
     recent_list = []
@@ -84,6 +84,8 @@ def get_dashboard_summary_data(session: Session) -> DashboardResponse:
     routes = session.exec(select(Route)).all()
     route_ranking_list = []
     for r in routes:
+        if r.id is None:
+            continue
         count = len(session.exec(select(Activity).where(Activity.route_id == r.id)).all())
         route_ranking_list.append(
             RouteRankingItem(
@@ -115,9 +117,9 @@ def get_activity_metrics_data(
     if bike_id is not None:
         statement = statement.where(Activity.bike_id == bike_id)
 
-    activities = session.exec(statement.order_by(Activity.start_date.asc())).all()
+    activities = session.exec(statement.order_by(col(Activity.start_date).asc())).all()
 
-    grouped: Dict[str, Dict[str, float]] = {}
+    grouped: Dict[str, Dict[str, Any]] = {}
     for a in activities:
         dt = a.start_date
         if range_type == "annual":
@@ -179,7 +181,7 @@ def get_heatmap_data_service(
     unlinked_activities = session.exec(
         select(Activity)
         .where(Activity.route_id == None)  # noqa: E711
-        .order_by(Activity.start_date.desc())
+        .order_by(col(Activity.start_date).desc())
     ).all()
 
     if selected_year != "all":
@@ -187,7 +189,7 @@ def get_heatmap_data_service(
         unlinked_activities = [a for a in unlinked_activities if a.start_date and a.start_date.year == target_y]
 
     places = session.exec(select(Place)).all()
-    routes = session.exec(select(Route).order_by(Route.id.asc())).all()
+    routes = session.exec(select(Route).order_by(col(Route.id).asc())).all()
 
     polylines = []
     for a in unlinked_activities:
@@ -206,7 +208,7 @@ def get_heatmap_data_service(
     routes_list = []
     for r in routes:
         linked_acts = session.exec(
-            select(Activity).where(Activity.route_id == r.id).order_by(Activity.start_date.desc())
+            select(Activity).where(Activity.route_id == r.id).order_by(col(Activity.start_date).desc())
         ).all()
         if selected_year != "all":
             target_y = int(selected_year)
@@ -223,7 +225,7 @@ def get_heatmap_data_service(
                 )
             )
 
-        if r.summary_polyline and (len(linked_acts) > 0 or selected_year == "all"):
+        if r.id is not None and r.summary_polyline and (len(linked_acts) > 0 or selected_year == "all"):
             routes_list.append(
                 HeatmapRoute(
                     route_id=r.id,
@@ -251,7 +253,7 @@ def get_heatmap_data_service(
                     latitude=p.latitude,
                     longitude=p.longitude,
                     category_name=cat.name if cat else "未分類",
-                    category_icon=cat.icon if cat else "map-pin",
+                    category_icon=(cat.icon or "map-pin") if cat else "map-pin",
                     visit_count=len(stay_logs)
                 )
             )

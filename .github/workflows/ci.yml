@@ -2,12 +2,24 @@ name: CI Pipeline
 
 on:
   push:
-    branches: [ main, feature/* ]
+    branches: [ main, feature, "feature/**", "revision/**" ]
   pull_request:
     branches: [ main ]
 
 jobs:
+  harness-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run Harness Guard
+        run: python3 scripts/harness_guard.py --all
+
   backend-checks:
+    needs: harness-guard
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -26,11 +38,12 @@ jobs:
       - name: Lint with Ruff
         run: ruff check .
       - name: Type check with Mypy
-        run: mypy app
+        run: mypy .
       - name: Run Smoke Tests
         run: pytest
 
   frontend-checks:
+    needs: harness-guard
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -45,6 +58,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: Lint
+        run: npm run lint
       - name: Type check
         run: npm run type-check
       - name: Build Test

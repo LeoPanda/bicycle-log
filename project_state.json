@@ -1,19 +1,23 @@
 {
-  "schema_version": "2.6.0",
+  "schema_version": "3.0.0",
   "project_metadata": {
     "project_name": "bicycle-log",
-    "app_version": "2.1.0",
+    "app_version": "2.2.0",
     "deployment_profile": "Profile A: クラウド公開 (Cloud-Native Web Service)",
-    "mock_mode": "ENABLED",
+    "mock_mode": "DISABLED",
     "execution_mode": "GLOBAL_PLUGIN",
     "template_source": "~/.gemini/config/plugins/system-dev-pipeline",
-    "knowledge_hub_status": "SYNCED (Immutable Core v2.6.0 + Local Overlay)",
-    "current_branch": "feature",
-    "updated_at": "2026-10-28T14:50:26.279725+09:00",
+    "knowledge_hub_status": "SYNCED (Immutable Core v3.1.2 + Local Overlay)",
+    "current_branch": "revision/REV-2.2.001",
+    "updated_at": "2026-12-16T13:35:02.844958+09:00",
     "updated_by": "conductor",
-    "md_checksum": "sha256:db136e7e5d79207e0721a452dd645eb11b0793b3add95a418c390e48436c9c16"
+    "md_checksum": "sha256:48df833331011bfd80859d6b7e35ab531b0e65d12909a50cb7c28dd4d7b18e31",
+    "session_mode": "DEV_PIPELINE",
+    "capability_traits": [
+      "local-api"
+    ]
   },
-  "current_status": "PRODUCTION_ACTIVE",
+  "current_status": "REV_6",
   "phases": {
     "PHASE_1": {
       "status": "COMPLETED",
@@ -204,13 +208,13 @@
   },
   "review_gates": {
     "arch_review": {
-      "verdict": "PASS",
+      "verdict": "CONDITIONAL PASS",
       "critical": 0,
       "high": 0,
-      "medium": 0,
-      "low": 0,
-      "report_path": "docs/reports/基本設計レビュー結果報告書_v2.1.0.md",
-      "updated_at": "2026-10-28T08:58:23.333152+09:00"
+      "medium": 4,
+      "low": 3,
+      "report_path": "docs/reports/基本設計レビュー結果報告書_v2.2.0.md",
+      "updated_at": "2026-12-16T12:17:02.132247+09:00"
     },
     "code_review": {
       "verdict": "CLEAN",
@@ -218,52 +222,36 @@
       "high": 0,
       "medium": 0,
       "low": 0,
-      "report_path": "docs/reports/コード品質レビュー及びリファクタリング提案書_v2.1.0.md",
-      "updated_at": "2026-10-28T09:44:26.175718+09:00"
+      "report_path": "docs/reports/コード品質レビュー及びリファクタリング提案書_v2.2.0.md",
+      "updated_at": "2026-12-16T12:33:36.049463+09:00"
     },
     "system_review": {
       "verdict": "RELEASE APPROVED",
       "critical": 0,
       "high": 0,
       "medium": 0,
-      "low": 0,
-      "report_path": "docs/reports/システム総合レビュー結果報告書_v2.1.0.md",
-      "updated_at": "2026-10-28T09:51:19.244972+09:00"
+      "low": 2,
+      "report_path": "docs/reports/システム総合レビュー結果報告書_v2.2.0.md",
+      "updated_at": "2026-12-16T13:34:52.550730+09:00"
     }
   },
   "metrics_summary": {
-    "total_score": 68.9,
-    "grade": "C (改善推奨 / Needs Improvement)",
+    "total_score": 72.4,
+    "grade": "B (標準 / Acceptable)",
     "category_scores": {
-      "リソース効率": {
-        "score": 64.1,
-        "weighted_score": 16.02,
-        "weight": 25.0
-      },
-      "品質・堅牢性": {
-        "score": 99.7,
-        "weighted_score": 34.9,
-        "weight": 35.0
-      },
-      "ナレッジ進化": {
-        "score": 0.0,
-        "weighted_score": 0.0,
-        "weight": 15.0
-      },
-      "ガバナンス": {
-        "score": 72.0,
-        "weighted_score": 18.0,
-        "weight": 25.0
-      }
+      "resource": 12.66,
+      "quality": 34.79,
+      "evolution": 7.0,
+      "governance": 18.0
     },
-    "total_tokens": null,
-    "total_tool_calls": null,
-    "net_loc": null,
-    "last_collected_at": "2026-10-28T09:52:18.610843+09:00"
+    "total_tokens": 25623604,
+    "total_tool_calls": 5488,
+    "net_loc": 29571,
+    "last_collected_at": "2026-12-16T13:35:02.844427+09:00"
   },
   "revisions": {
-    "current_revision_status": "IDLE",
-    "active_revision_id": null,
+    "current_revision_status": "ACTIVE",
+    "active_revision_id": "REV-2.2.001",
     "current_turn": 1,
     "history": [
       {
@@ -273,7 +261,9 @@
         "status": "完了",
         "author": "conductor",
         "title": "走行ログ削除機能、DB/GCS整合性確保、ダイアログUI",
-        "completed_at": "2026-09-27"
+        "completed_at": "2026-09-27",
+        "started_at": "2026-09-27",
+        "branch": "main"
       },
       {
         "id": "1.2.001",
@@ -282,7 +272,9 @@
         "status": "完了",
         "author": "conductor",
         "title": "発着点滞在スポット追加、バージョン表記、検索窓、ヒートマップ拡張",
-        "completed_at": "2026-09-30"
+        "completed_at": "2026-09-30",
+        "started_at": "2026-09-30",
+        "branch": "main"
       },
       {
         "id": "1.2.002",
@@ -291,7 +283,9 @@
         "status": "完了",
         "author": "conductor",
         "title": "Cloud Run本番デプロイ（既存DB維持）",
-        "completed_at": "2026-10-03"
+        "completed_at": "2026-10-03",
+        "started_at": "2026-10-03",
+        "branch": "main"
       },
       {
         "id": "2.1.001",
@@ -326,7 +320,39 @@
         "completed_at": "2026-10-28T12:58:58.209533+09:00",
         "branch": "revision/REV-20261028-03"
       }
-    ]
+    ],
+    "rev_phases": {
+      "REV_1": {
+        "title": "要件・設計・契約フィクスチャ精査",
+        "status": "COMPLETED",
+        "approved": true,
+        "approved_at": "2026-12-16T12:21:18.738345+09:00",
+        "approver": "user"
+      },
+      "REV_2": {
+        "title": "実装・静的検証・Stage 1 スモーク",
+        "status": "PENDING"
+      },
+      "REV_3": {
+        "title": "自動テスト・実結合E2E・Stage 2 Live Probe 検証",
+        "status": "PENDING"
+      },
+      "REV_4": {
+        "title": "開発サーバー起動・ユーザー実機レビュー・改修",
+        "status": "COMPLETED",
+        "approved": true,
+        "approved_at": "2026-12-16T13:24:21.751119+09:00",
+        "approver": "user"
+      },
+      "REV_5": {
+        "title": "本番総合監査・成果物ビルド",
+        "status": "PENDING"
+      },
+      "REV_6": {
+        "title": "メトリクス・知見昇格・リリース",
+        "status": "PENDING"
+      }
+    }
   },
   "open_questions": [],
   "decisions": [

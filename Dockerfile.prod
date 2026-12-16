@@ -2,7 +2,7 @@
 FROM node:20-slim AS frontend-builder
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
-RUN npm install
+RUN npm ci
 COPY frontend/ ./
 ENV VITE_API_URL="" \
     VITE_ENABLE_MOCK="false"
@@ -15,7 +15,10 @@ FROM litestream/litestream:0.3.13 AS litestream
 FROM python:3.11-slim
 ENV TZ=Asia/Tokyo \
     PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    ENV=production \
+    DEBUG=false \
+    ALLOW_LOCAL_AUTH_BYPASS=false
 
 WORKDIR /app
 
@@ -33,12 +36,15 @@ COPY backend/ .
 RUN rm -rf /app/data
 # フロントエンドのビルド成果物を static へコピー (FastAPIが直接配信)
 COPY --from=frontend-builder /app/frontend/dist ./static
-# 初回データロード用に data をコピー
-COPY data/ ./data-backup/
+RUN rm -f ./static/mockServiceWorker.js
 COPY scripts/ ./scripts/
 COPY litestream.yml /etc/litestream.yml
 COPY entrypoint.sh /app/entrypoint.sh
-RUN chmod +x /app/entrypoint.sh
+RUN chmod +x /app/entrypoint.sh \
+    && useradd -m -u 10001 appuser \
+    && mkdir -p /app/data \
+    && chown -R appuser:appuser /app
 
+USER appuser
 EXPOSE 8080
 ENTRYPOINT ["/app/entrypoint.sh"]

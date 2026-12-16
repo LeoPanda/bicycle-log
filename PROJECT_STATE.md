@@ -1,17 +1,18 @@
 # プロジェクト進行状態管理票 (PROJECT_STATE)
 
 - **プロジェクト名**: bicycle-log
-- **現在のステータス**: PRODUCTION_ACTIVE
-- **システム展開プロファイル**:
-  - 第1層 (定常コア): Universal Core Specifications (Anti-God Component 250行制限 / 型同期 / Pydantic Settings / Aware UTC / CI / 構造化ログ / モック制御 / グランドデザイン) 適用中
-  - 第2層 (展開プロファイル): Profile A: クラウド公開 (Cloud-Native Web Service)
-- **モック動作モード (MOCK_MODE)**: ENABLED
-- **現行バージョン**: v2.1.0
+- **現在のステータス**: REV_6
+- **システム展開プロファイル (2.5層)**:
+  - 第1層 (定常コア): AGENTS.md §4.1 準拠 (2段階行数制限 FE 250/350・BE 400/550 / 型同期 / Pydantic Settings / Aware UTC / CI / モック制御)
+  - 第2層 (展開プロファイル): Profile A: クラウド公開 (Cloud-Native Web Service) + Trait: local-api
+- **モック動作モード (MOCK_MODE)**: DISABLED
+- **セッション動作モード (SESSION_MODE)**: DEV_PIPELINE
+- **現行バージョン**: v2.2.0
 - **EXECUTION_MODE**: GLOBAL_PLUGIN
 - **TEMPLATE_SOURCE**: ~/.gemini/config/plugins/system-dev-pipeline
-- **Knowledge Hub 連携状態**: SYNCED (Immutable Core v2.6.0 + Local Overlay)
-- **現在の作業ブランチ**: feature
-- **最終更新日時**: 2026-10-28T14:50:26.279725+09:00
+- **Knowledge Hub 連携状態**: SYNCED (Immutable Core v3.1.2 + Local Overlay)
+- **現在の作業ブランチ**: revision/REV-2.2.001
+- **最終更新日時**: 2026-12-16T13:35:02.844958+09:00
 - **最終更新者**: 👑 プロジェクトコンダクター (conductor)
 
 ---
@@ -49,16 +50,16 @@
 ---
 
 ## 2. プロジェクト定量メトリクスサマリ (最新集計)
-- **総合健全性スコア**: 68.9 点
-- **総合品質グレード**: C (改善推奨 / Needs Improvement)
+- **総合健全性スコア**: 72.4 点
+- **総合品質グレード**: B (標準 / Acceptable)
 - **カテゴリ別スコア**:
-  - リソース効率: - / 25.0 点
-  - 品質・堅牢性: - / 35.0 点
-  - ナレッジ進化: - / 15.0 点
-  - ガバナンス  : - / 25.0 点
-- **通算トークン消費**: None tokens
-- **通算ツール呼出数**: None 回
-- **正味開発規模(LOC)**: None 行
+  - リソース効率: 12.66 / 25.0 点
+  - 品質・堅牢性: 34.79 / 35.0 点
+  - ナレッジ進化: 7.0 / 15.0 点
+  - ガバナンス  : 18.0 / 25.0 点
+- **通算トークン消費**: 25623604 tokens
+- **通算ツール呼出数**: 5488 回
+- **正味開発規模(LOC)**: 29571 行
 - **成果物リンク**:
   - [総合健全性診断レポート](./metrics/system_health_report.md)
   - [開発フェーズ推移レポート](./metrics/development_phase_report.md)
@@ -67,8 +68,8 @@
 ---
 
 ## 3. システム改訂管理 (PHASE 8完了以降)
-- **現在の改訂ステータス**: IDLE
-- **進行中の改訂依頼番号**: None
+- **現在の改訂ステータス**: ACTIVE
+- **進行中の改訂依頼番号**: REV-2.2.001
 - **現行改訂ターン番号**: 1
 
 ### 改訂履歴テーブル

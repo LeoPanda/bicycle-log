@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
 
+from app.core.auth import get_current_user
 from app.core.database import get_session
 from app.schemas.route import RouteResponse, RouteUpdate
 from app.services import route_service
 
-router = APIRouter(prefix="/api/routes", tags=["routes"])
+router = APIRouter(prefix="/api/routes", tags=["routes"], dependencies=[Depends(get_current_user)])
 
 @router.get("")
 def list_routes(session: Session = Depends(get_session)):

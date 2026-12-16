@@ -3,11 +3,12 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlmodel import Session
 
+from app.core.auth import get_current_user
 from app.core.database import get_session
 from app.schemas.place import OverwritePlaceRequest, PlaceCreate, PlaceListResponse, PlaceResponse, PlaceUpdate
 from app.services import places_service
 
-router = APIRouter(prefix="/api/places", tags=["places"])
+router = APIRouter(prefix="/api/places", tags=["places"], dependencies=[Depends(get_current_user)])
 
 @router.get("", response_model=PlaceListResponse)
 def list_places(

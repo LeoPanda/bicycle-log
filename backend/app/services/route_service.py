@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Set, Tuple, TypedDict
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.activity import Activity
 from app.models.route import Route
@@ -66,7 +66,7 @@ def detect_and_group_routes(session: Session) -> Dict[str, int]:
     # 1. Precompute metadata and resampled points
     precomputed: Dict[int, PrecomputedActivity] = {}
     for act in activities:
-        if act.id is None:
+        if act.id is None or not act.summary_polyline:
             continue
         raw_pts = decode_polyline(act.summary_polyline)
         if not raw_pts:
@@ -209,11 +209,11 @@ def detect_and_group_routes(session: Session) -> Dict[str, int]:
 
 
 def list_routes_data(session: Session) -> List[Dict[str, Any]]:
-    routes = session.exec(select(Route).order_by(Route.id.asc())).all()
+    routes = session.exec(select(Route).order_by(col(Route.id).asc())).all()
     result = []
     for r in routes:
         linked_activities = session.exec(
-            select(Activity).where(Activity.route_id == r.id).order_by(Activity.start_date.desc())
+            select(Activity).where(Activity.route_id == r.id).order_by(col(Activity.start_date).desc())
         ).all()
         result.append({
             "id": r.id,
@@ -232,7 +232,7 @@ def get_route_detail_data(session: Session, route_id: int) -> Dict[str, Any]:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Route not found")
 
     linked_activities = session.exec(
-        select(Activity).where(Activity.route_id == route_id).order_by(Activity.start_date.desc())
+        select(Activity).where(Activity.route_id == route_id).order_by(col(Activity.start_date).desc())
     ).all()
 
     activities_list = []

@@ -1,8 +1,12 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 
 from pydantic import NaiveDatetime
 from sqlmodel import Field, Relationship, SQLModel
+
+if TYPE_CHECKING:
+    from app.models.category import PlaceCategory
+    from app.models.stay_log import StayLog
 
 
 class PlaceBase(SQLModel):

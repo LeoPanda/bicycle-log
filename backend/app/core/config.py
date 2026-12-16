@@ -1,11 +1,10 @@
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "bicycle-log"
-    VERSION: str = "2.1.0"
-    APP_VERSION: str = "2.1.0"
+    APP_VERSION: str = "2.2.0"
     ENV: str = "development"
     DEBUG: bool = True
     ALLOW_LOCAL_AUTH_BYPASS: bool = True
@@ -13,7 +12,7 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "DEBUG"
     DATABASE_URL: str = "sqlite:///./data/app.db"
     SQL_ECHO: bool = False
-    INTERNAL_AI_TOKEN: str = "ai_agent_secret_secure_token_2026"
+    INTERNAL_AI_TOKEN: str = ""
 
     # Google Cloud IAP Settings
     IAP_AUDIENCE: str = ""
@@ -29,31 +28,45 @@ class Settings(BaseSettings):
     GCS_LITESTREAM_BACKUP_BUCKET: str = "bicycle-log-litestream"
 
     @field_validator("DATABASE_URL")
+    @classmethod
     def validate_database_url(cls, v: str) -> str:
         if not v or not v.strip():
             raise ValueError("FATAL: DATABASE_URL must not be empty!")
         return v
 
     @field_validator("APP_VERSION")
+    @classmethod
     def validate_app_version(cls, v: str) -> str:
         if not v or not v.strip():
             raise ValueError("FATAL: APP_VERSION must not be empty!")
         return v
 
-    @field_validator("INTERNAL_AI_TOKEN")
-    def validate_internal_ai_token(cls, v: str) -> str:
-        if not v or not v.strip():
-            raise ValueError("FATAL: INTERNAL_AI_TOKEN must not be empty!")
-        return v
-
-    @field_validator("IAP_AUDIENCE")
-    def validate_iap_audience(cls, v: str, info) -> str:
-        env = info.data.get("ENV", "development")
-        debug = info.data.get("DEBUG", False)
-        if env == "production" and not debug:
-            if not v or v.startswith("[YOUR_") or "example" in v:
-                raise ValueError("FATAL: IAP_AUDIENCE must be properly configured in production environment!")
-        return v
+    @model_validator(mode="after")
+    def validate_production_secrets(self) -> "Settings":
+        if self.ENV == "production" and not self.DEBUG:
+            required_secrets = [
+                "INTERNAL_AI_TOKEN",
+                "IAP_AUDIENCE",
+                "STRAVA_CLIENT_ID",
+                "STRAVA_CLIENT_SECRET",
+                "STRAVA_REFRESH_TOKEN",
+                "GOOGLE_PLACES_API_KEY",
+            ]
+            for field_name in required_secrets:
+                val = getattr(self, field_name, "")
+                stripped = val.strip() if isinstance(val, str) else ""
+                lowered = stripped.lower()
+                if (
+                    not stripped
+                    or stripped.startswith("[YOUR_")
+                    or "example" in lowered
+                    or "placeholder" in lowered
+                    or "changeme" in lowered
+                ):
+                    raise ValueError(
+                        f"FATAL: {field_name} must be properly configured in production environment!"
+                    )
+        return self
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

@@ -167,18 +167,22 @@ export const ItemDetailMap: React.FC<ItemDetailMapProps> = ({
       }
     }
 
-    setTimeout(() => {
-      map.invalidateSize();
+    const resizeTimer = window.setTimeout(() => {
+      if (mapInstanceRef.current === map) {
+        map.invalidateSize();
+      }
     }, 200);
 
     return () => {
+      window.clearTimeout(resizeTimer);
       if (mapInstanceRef.current) {
+        mapInstanceRef.current.stop();
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
         tileLayerRef.current = null;
       }
       if (mapContainerRef.current) {
-        (mapContainerRef.current as any)._leaflet_id = null;
+        (mapContainerRef.current as unknown as { _leaflet_id?: number | null })._leaflet_id = null;
       }
     };
   }, [item, itemType, showSpots]);

@@ -92,7 +92,7 @@ export function useDashboard() {
   const handleExecuteSync = async () => {
     setSyncing(true);
     try {
-      let params: { limit_months?: number; all_time?: boolean; before_timestamp?: number } = {};
+      const params: { limit_months?: number; all_time?: boolean; before_timestamp?: number } = {};
       if (syncPeriod === '1m') params.limit_months = 1;
       else if (syncPeriod === '3m') params.limit_months = 3;
       else if (syncPeriod === '6m') params.limit_months = 6;

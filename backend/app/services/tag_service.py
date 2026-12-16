@@ -1,14 +1,14 @@
 from typing import List
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.tag import Tag
 from app.schemas.tag import TagCreate
 
 
 def list_tags(session: Session) -> List[Tag]:
-    return session.exec(select(Tag).order_by(Tag.name.asc())).all()
+    return list(session.exec(select(Tag).order_by(col(Tag.name).asc())).all())
 
 def create_tag(session: Session, tag_in: TagCreate) -> Tag:
     existing = session.exec(select(Tag).where(Tag.name == tag_in.name)).first()

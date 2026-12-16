@@ -1,4 +1,29 @@
+import type { components } from '../types/api.generated';
+
 const API_BASE = '/api';
+
+type ApiErrorBody = {
+  detail?: string;
+  log_id?: string;
+  error?: {
+    message?: string;
+    log_id?: string;
+  };
+};
+
+export interface NearbyPlace {
+  id: string;
+  name: string;
+  address?: string;
+  latitude: number;
+  longitude: number;
+  category_name?: string;
+}
+
+export interface OverwritePlaceResponse {
+  id?: string;
+  [key: string]: unknown;
+}
 
 export class ApiError extends Error {
   log_id?: string;
@@ -24,16 +49,17 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     return {} as T;
   }
 
-  let data: any = {};
+  let data: unknown = {};
   try {
     data = await response.json();
-  } catch (e) {
+  } catch {
     // Empty or non-JSON body
   }
 
   if (!response.ok) {
-    const errorMsg = data?.detail || data?.error?.message || response.statusText || 'An error occurred';
-    const logId = data?.log_id || data?.error?.log_id;
+    const errBody = (typeof data === 'object' && data !== null ? data : {}) as ApiErrorBody;
+    const errorMsg = errBody.detail || errBody.error?.message || response.statusText || 'An error occurred';
+    const logId = errBody.log_id || errBody.error?.log_id;
     throw new ApiError(errorMsg, response.status, logId);
   }
 
@@ -42,16 +68,16 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 
 export const api = {
   get: <T>(endpoint: string) => request<T>(endpoint, { method: 'GET' }),
-  post: <T>(endpoint: string, body?: any) => request<T>(endpoint, { method: 'POST', body: JSON.stringify(body) }),
-  put: <T>(endpoint: string, body?: any) => request<T>(endpoint, { method: 'PUT', body: JSON.stringify(body) }),
+  post: <T>(endpoint: string, body?: unknown) => request<T>(endpoint, { method: 'POST', body: JSON.stringify(body) }),
+  put: <T>(endpoint: string, body?: unknown) => request<T>(endpoint, { method: 'PUT', body: JSON.stringify(body) }),
   delete: <T>(endpoint: string) => request<T>(endpoint, { method: 'DELETE' }),
   
-  uploadImage: async (stayId: number, formData: FormData) => {
+  uploadImage: async (stayId: number, formData: FormData): Promise<components['schemas']['StayLogImageResponse']> => {
     const response = await fetch(`${API_BASE}/stay-logs/${stayId}/images`, {
       method: 'POST',
       body: formData,
     });
-    const data = await response.json();
+    const data = (await response.json()) as ApiErrorBody & components['schemas']['StayLogImageResponse'];
     if (!response.ok) {
       throw new ApiError(data?.detail || 'Image upload failed', response.status, data?.log_id);
     }
@@ -65,21 +91,14 @@ export const api = {
       radius: String(radius),
       ...(query ? { q: query } : {})
     });
-    return request<any[]>(`/places/search-nearby?${params.toString()}`);
+    return request<NearbyPlace[]>(`/places/search-nearby?${params.toString()}`);
   },
 
   updateStayLogPlace: (
     stayId: number,
-    placeData: {
-      place_id: string;
-      name: string;
-      address?: string;
-      latitude: number;
-      longitude: number;
-      category_name?: string;
-    }
+    placeData: components['schemas']['UpdateStayLogPlaceRequest']
   ) => {
-    return request<any>(`/stay-logs/${stayId}/place`, {
+    return request<Record<string, unknown>>(`/stay-logs/${stayId}/place`, {
       method: 'PUT',
       body: JSON.stringify(placeData)
     });
@@ -87,23 +106,16 @@ export const api = {
 
   overwritePlace: (
     placeId: string,
-    placeData: {
-      new_place_id: string;
-      name: string;
-      address?: string;
-      latitude: number;
-      longitude: number;
-      category_name?: string;
-    }
+    placeData: components['schemas']['OverwritePlaceRequest']
   ) => {
-    return request<any>(`/places/${encodeURIComponent(placeId)}/overwrite`, {
+    return request<OverwritePlaceResponse>(`/places/${encodeURIComponent(placeId)}/overwrite`, {
       method: 'PUT',
       body: JSON.stringify(placeData)
     });
   },
 
   updateImageComment: (imageId: number, comment: string) => {
-    return request<any>(`/stay-logs/images/${imageId}`, {
+    return request<components['schemas']['StayLogImageResponse']>(`/stay-logs/images/${imageId}`, {
       method: 'PUT',
       body: JSON.stringify({ comment })
     });
@@ -114,7 +126,7 @@ export const api = {
   },
 
   search: (query: string) => {
-    return request<any>(`/search?q=${encodeURIComponent(query)}`);
+    return request<components['schemas']['SearchResponse']>(`/search?q=${encodeURIComponent(query)}`);
   },
 
   backfillEndpoints: (allActivities = true) => {

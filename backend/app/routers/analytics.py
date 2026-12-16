@@ -3,11 +3,12 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from sqlmodel import Session
 
+from app.core.auth import get_current_user
 from app.core.database import get_session
 from app.schemas.analytics import DashboardResponse, HeatmapResponse, MetricsResponse
 from app.services import analytics_service
 
-router = APIRouter(prefix="/api/analytics", tags=["analytics"])
+router = APIRouter(prefix="/api/analytics", tags=["analytics"], dependencies=[Depends(get_current_user)])
 
 @router.get("/dashboard", response_model=DashboardResponse)
 def get_dashboard_summary(session: Session = Depends(get_session)):

@@ -5,7 +5,7 @@ import { api } from '../../services/api';
 interface PlaceEditModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: (newPlaceId?: number) => void;
+  onSuccess: (newPlaceId?: string | number) => void;
   editingStay?: any;
   item: any;
   itemType: 'activity' | 'place';

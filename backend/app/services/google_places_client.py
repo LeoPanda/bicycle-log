@@ -2,7 +2,7 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.core.config import settings
 from app.models.category import PlaceCategory
@@ -51,7 +51,7 @@ def map_google_types_to_category(types: list, session: Optional[Session] = None)
     ordered_category_names = []
     if session:
         try:
-            db_cats = session.exec(select(PlaceCategory).order_by(PlaceCategory.sort_order.asc(), PlaceCategory.id.asc())).all()
+            db_cats = session.exec(select(PlaceCategory).order_by(col(PlaceCategory.sort_order).asc(), col(PlaceCategory.id).asc())).all()
             ordered_category_names = [c.name for c in db_cats]
         except Exception as e:
             logger.warning(f"Failed to query category sort_order from DB: {e}")
@@ -85,7 +85,7 @@ def fetch_nearby_place_from_google(
             "X-Goog-Api-Key": settings.GOOGLE_PLACES_API_KEY,
             "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress,places.types"
         }
-        body = {
+        body: dict[str, Any] = {
             "locationRestriction": {
                 "circle": {
                     "center": {"latitude": lat, "longitude": lng},

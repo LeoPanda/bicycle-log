@@ -3,10 +3,11 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 from sqlmodel import Session
 
+from app.core.auth import get_current_user
 from app.core.database import get_session
 from app.services.strava_service import backfill_activity_endpoints, sync_strava_activities
 
-router = APIRouter(prefix="/api/strava", tags=["strava"])
+router = APIRouter(prefix="/api/strava", tags=["strava"], dependencies=[Depends(get_current_user)])
 
 @router.post("/sync")
 def trigger_strava_sync(

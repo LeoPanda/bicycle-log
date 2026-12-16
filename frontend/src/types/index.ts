@@ -149,9 +149,9 @@ export interface AnalyticsMetric {
 export interface SearchPlaceResult {
   id: string;
   name: string;
-  category_name?: string;
-  category_icon?: string;
-  address?: string;
+  category_name?: string | null;
+  category_icon?: string | null;
+  address?: string | null;
   visit_count: number;
 }
 

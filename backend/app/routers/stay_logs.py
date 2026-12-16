@@ -3,6 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlmodel import Session
 
+from app.core.auth import get_current_user
 from app.core.database import get_session
 from app.schemas.stay_log import (
     StayLogCreate,
@@ -15,7 +16,7 @@ from app.schemas.stay_log import (
 from app.services import stay_log_service
 from app.services.image_service import optimize_and_save_image
 
-router = APIRouter(prefix="/api/stay-logs", tags=["stay-logs"])
+router = APIRouter(prefix="/api/stay-logs", tags=["stay-logs"], dependencies=[Depends(get_current_user)])
 
 @router.get("")
 def list_stay_logs(session: Session = Depends(get_session)):

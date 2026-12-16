@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import List
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.models.category import PlaceCategory
 from app.models.place import Place
@@ -10,7 +10,11 @@ from app.schemas.category import PlaceCategoryCreate, PlaceCategoryUpdate
 
 
 def list_categories(session: Session) -> List[PlaceCategory]:
-    return session.exec(select(PlaceCategory).order_by(PlaceCategory.sort_order.asc(), PlaceCategory.id.asc())).all()
+    return list(
+        session.exec(
+            select(PlaceCategory).order_by(col(PlaceCategory.sort_order).asc(), col(PlaceCategory.id).asc())
+        ).all()
+    )
 
 def get_category(session: Session, category_id: int) -> PlaceCategory:
     cat = session.get(PlaceCategory, category_id)

@@ -1,5 +1,6 @@
 import logging
 import os
+from typing import Optional
 
 from alembic.config import Config
 from sqlalchemy import create_engine, event
@@ -10,17 +11,37 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-# Ensure data directory exists
-db_path = settings.DATABASE_URL.replace("sqlite:///", "")
-db_dir = os.path.dirname(db_path)
-if db_dir and not os.path.exists(db_dir):
-    os.makedirs(db_dir, exist_ok=True)
+
+def resolve_database_url(database_url: str) -> tuple[str, Optional[str]]:
+    """Resolve SQLite database URL and filesystem path for host/container compatibility."""
+    if not database_url.startswith("sqlite:///"):
+        return database_url, None
+
+    raw_path = database_url[len("sqlite:///"):]
+    if raw_path == ":memory:" or not raw_path:
+        return database_url, None
+
+    resolved_path = raw_path
+    if raw_path.startswith("/app/") and not os.path.exists("/app"):
+        resolved_path = os.path.join(".", raw_path[len("/app/"):])
+        resolved_url = f"sqlite:///{resolved_path}"
+    else:
+        resolved_url = database_url
+
+    db_dir = os.path.dirname(resolved_path)
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
+
+    return resolved_url, resolved_path
+
+
+RESOLVED_DATABASE_URL, RESOLVED_DB_PATH = resolve_database_url(settings.DATABASE_URL)
 
 connect_args = {
     "check_same_thread": False,
     "timeout": 5.0,
 }
-engine = create_engine(settings.DATABASE_URL, echo=settings.SQL_ECHO, connect_args=connect_args)
+engine = create_engine(RESOLVED_DATABASE_URL, echo=settings.SQL_ECHO, connect_args=connect_args)
 
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
