@@ -1,148 +1,106 @@
 import type { components } from '../types/api.generated';
+import { API_BASE, ApiError, ApiErrorBody, request } from './apiClient';
+import { apiV23, isStravaSyncDryRun, StravaSyncResult } from './api_v23';
 
-const API_BASE = '/api';
+export { ApiError, isStravaSyncDryRun };
+export type { StravaSyncResult };
 
-type ApiErrorBody = {
-  detail?: string;
-  log_id?: string;
-  error?: {
-    message?: string;
-    log_id?: string;
-  };
-};
-
-export interface NearbyPlace {
-  id: string;
-  name: string;
-  address?: string;
-  latitude: number;
-  longitude: number;
-  category_name?: string;
-}
+export type NearbyPlace = components['schemas']['NearbyPlaceItem'];
 
 export interface OverwritePlaceResponse {
   id?: string;
   [key: string]: unknown;
 }
 
-export class ApiError extends Error {
-  log_id?: string;
-  status?: number;
-  constructor(message: string, status?: number, log_id?: string) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.log_id = log_id;
-  }
-}
-
-async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const url = `${API_BASE}${endpoint}`;
-  const headers = {
-    'Content-Type': 'application/json',
-    ...(options.headers || {}),
-  };
-
-  const response = await fetch(url, { ...options, headers });
-
-  if (response.status === 204) {
-    return {} as T;
-  }
-
-  let data: unknown = {};
-  try {
-    data = await response.json();
-  } catch {
-    // Empty or non-JSON body
-  }
-
-  if (!response.ok) {
-    const errBody = (typeof data === 'object' && data !== null ? data : {}) as ApiErrorBody;
-    const errorMsg = errBody.detail || errBody.error?.message || response.statusText || 'An error occurred';
-    const logId = errBody.log_id || errBody.error?.log_id;
-    throw new ApiError(errorMsg, response.status, logId);
-  }
-
-  return data as T;
-}
-
 export const api = {
+  ...apiV23,
+
   get: <T>(endpoint: string) => request<T>(endpoint, { method: 'GET' }),
-  post: <T>(endpoint: string, body?: unknown) => request<T>(endpoint, { method: 'POST', body: JSON.stringify(body) }),
-  put: <T>(endpoint: string, body?: unknown) => request<T>(endpoint, { method: 'PUT', body: JSON.stringify(body) }),
+  post: <T>(endpoint: string, body?: unknown) =>
+    request<T>(endpoint, { method: 'POST', body: JSON.stringify(body) }),
+  put: <T>(endpoint: string, body?: unknown) =>
+    request<T>(endpoint, { method: 'PUT', body: JSON.stringify(body) }),
   delete: <T>(endpoint: string) => request<T>(endpoint, { method: 'DELETE' }),
-  
-  uploadImage: async (stayId: number, formData: FormData): Promise<components['schemas']['StayLogImageResponse']> => {
+
+  uploadImage: async (
+    stayId: number,
+    formData: FormData
+  ): Promise<components['schemas']['StayLogImageResponse']> => {
     const response = await fetch(`${API_BASE}/stay-logs/${stayId}/images`, {
       method: 'POST',
       body: formData,
     });
-    const data = (await response.json()) as ApiErrorBody & components['schemas']['StayLogImageResponse'];
+    const data = (await response.json()) as ApiErrorBody &
+      components['schemas']['StayLogImageResponse'];
     if (!response.ok) {
       throw new ApiError(data?.detail || 'Image upload failed', response.status, data?.log_id);
     }
     return data;
   },
 
-  searchNearbyPlaces: (lat: number, lng: number, radius = 2000, query?: string) => {
-    const params = new URLSearchParams({
-      lat: String(lat),
-      lng: String(lng),
-      radius: String(radius),
-      ...(query ? { q: query } : {})
-    });
-    return request<NearbyPlace[]>(`/places/search-nearby?${params.toString()}`);
-  },
-
   updateStayLogPlace: (
     stayId: number,
     placeData: components['schemas']['UpdateStayLogPlaceRequest']
-  ) => {
-    return request<Record<string, unknown>>(`/stay-logs/${stayId}/place`, {
+  ) =>
+    request<Record<string, unknown>>(`/stay-logs/${stayId}/place`, {
       method: 'PUT',
-      body: JSON.stringify(placeData)
-    });
-  },
+      body: JSON.stringify(placeData),
+    }),
 
   overwritePlace: (
     placeId: string,
     placeData: components['schemas']['OverwritePlaceRequest']
+  ) =>
+    request<OverwritePlaceResponse>(`/places/${encodeURIComponent(placeId)}/overwrite`, {
+      method: 'PUT',
+      body: JSON.stringify(placeData),
+    }),
+
+  updateImageComment: (imageId: number, comment: string) =>
+    request<components['schemas']['StayLogImageResponse']>(`/stay-logs/images/${imageId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ comment }),
+    }),
+
+  getSystemVersion: () => request<{ version: string }>('/system/version'),
+
+  search: (query: string) =>
+    request<components['schemas']['SearchResponse']>(`/search?q=${encodeURIComponent(query)}`),
+
+  backfillEndpoints: (
+    payloadOrAll: Partial<components['schemas']['BackfillEndpointsRequest']> | boolean = true
   ) => {
-    return request<OverwritePlaceResponse>(`/places/${encodeURIComponent(placeId)}/overwrite`, {
-      method: 'PUT',
-      body: JSON.stringify(placeData)
-    });
-  },
-
-  updateImageComment: (imageId: number, comment: string) => {
-    return request<components['schemas']['StayLogImageResponse']>(`/stay-logs/images/${imageId}`, {
-      method: 'PUT',
-      body: JSON.stringify({ comment })
-    });
-  },
-
-  getSystemVersion: () => {
-    return request<{ version: string }>('/system/version');
-  },
-
-  search: (query: string) => {
-    return request<components['schemas']['SearchResponse']>(`/search?q=${encodeURIComponent(query)}`);
-  },
-
-  backfillEndpoints: (allActivities = true) => {
-    return request<{ status: string; processed_activities: number; created_endpoint_logs: number }>(
-      `/strava/backfill-endpoints?all_activities=${allActivities}`,
-      { method: 'POST' }
+    const payload: components['schemas']['BackfillEndpointsRequest'] =
+      typeof payloadOrAll === 'boolean'
+        ? {
+            only_missing: payloadOrAll,
+            after_date: null,
+            before_date: null,
+            limit: 50,
+            force_update: false,
+            dry_run: false,
+          }
+        : {
+            only_missing: payloadOrAll.only_missing ?? true,
+            after_date: payloadOrAll.after_date ?? null,
+            before_date: payloadOrAll.before_date ?? null,
+            limit: payloadOrAll.limit ?? 50,
+            force_update: payloadOrAll.force_update ?? false,
+            dry_run: payloadOrAll.dry_run ?? false,
+          };
+    return request<components['schemas']['BackfillEndpointsResponse']>(
+      '/strava/backfill-endpoints',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
     );
   },
 
-  detectRoutes: () => {
-    return request<{ status: string; detected_routes: number; grouped_activities: number }>(
-      '/routes/detect',
-      { method: 'POST' }
-    );
-  },
+  detectRoutes: (payload: Partial<components['schemas']['RouteDetectRequest']> = {}) =>
+    apiV23.detectRoutesV23(payload),
 
+  /** @deprecated Legacy signature kept for pre-4B callers; prefer triggerStravaSync */
   syncStrava: (params?: {
     limit_months?: number;
     all_time?: boolean;
@@ -150,19 +108,10 @@ export const api = {
     after?: number;
     before?: number;
   }) => {
-    let url = '/strava/sync';
-    const query = new URLSearchParams();
-    if (params?.limit_months) query.append('limit_months', String(params.limit_months));
-    if (params?.all_time) query.append('all_time', 'true');
-    if (params?.before_timestamp) query.append('before_timestamp', String(params.before_timestamp));
-    if (params?.after) query.append('after', String(params.after));
-    if (params?.before) query.append('before', String(params.before));
-    const qs = query.toString();
-    if (qs) url += `?${qs}`;
-    return request<{ synced_activities: number; detected_stops: number; created_places: number }>(
-      url,
-      { method: 'POST' }
-    );
-  }
+    const mode = params?.all_time ? 'all' : params?.limit_months ? 'days' : 'latest';
+    const days = params?.limit_months ? params.limit_months * 30 : null;
+    return apiV23
+      .triggerStravaSync({ mode, days, dry_run: false })
+      .then(() => ({ synced_activities: 0, detected_stops: 0, created_places: 0 }));
+  },
 };
-

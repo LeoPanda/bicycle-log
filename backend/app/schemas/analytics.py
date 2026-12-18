@@ -1,7 +1,8 @@
-from datetime import datetime
 from typing import List, Optional
 
 from pydantic import BaseModel
+
+from app.schemas.activity import JSTDatetime
 
 
 class DashboardSummary(BaseModel):
@@ -13,7 +14,7 @@ class DashboardSummary(BaseModel):
 class RecentActivityItem(BaseModel):
     id: int
     name: str
-    start_date: datetime
+    start_date: JSTDatetime
     bike_name: str
     distance_km: float
     elevation_gain: float
@@ -23,7 +24,7 @@ class SpotRankingItem(BaseModel):
     place_name: str
     category_name: str
     visit_count: int
-    last_visited_at: datetime
+    last_visited_at: JSTDatetime
 
 class RouteRankingItem(BaseModel):
     route_id: int
@@ -51,7 +52,7 @@ class MetricsResponse(BaseModel):
 class HeatmapPolyline(BaseModel):
     activity_id: int
     name: str
-    start_date: datetime
+    start_date: JSTDatetime
     distance_km: float
     polyline: str
     strava_url: str
@@ -59,7 +60,7 @@ class HeatmapPolyline(BaseModel):
 class HeatmapRouteActivity(BaseModel):
     id: int
     name: str
-    start_date: datetime
+    start_date: JSTDatetime
     distance_km: float
 
 class HeatmapRoute(BaseModel):

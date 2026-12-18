@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useToast } from '../contexts/ToastContext';
 import { api } from '../services/api';
-import { AnalyticsMetric, Bike } from '../types';
+import type { AnalyticsMetric, Bike } from '../types';
 
 export type MetricTab = 'distance' | 'elevation' | 'time' | 'rides' | 'calories';
 
@@ -38,6 +39,7 @@ export interface HeatmapMarker {
 }
 
 export function useAnalytics() {
+  const { showToast } = useToast();
   const [rangeType, setRangeType] = useState<'annual' | 'monthly' | 'weekly'>('annual');
   const [bikeId, setBikeId] = useState<string>('');
   const [selectedMetricTab, setSelectedMetricTab] = useState<MetricTab>('distance');
@@ -64,52 +66,72 @@ export function useAnalytics() {
   const [isFullscreenMap, setIsFullscreenMap] = useState(false);
   const [loadingMetrics, setLoadingMetrics] = useState(false);
   const [loadingHeatmap, setLoadingHeatmap] = useState(false);
+  const [metricsError, setMetricsError] = useState<string | null>(null);
+  const [heatmapError, setHeatmapError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.get<Bike[]>('/bikes').then(setBikes).catch(console.error);
-  }, []);
+    api
+      .get<Bike[]>('/bikes')
+      .then(setBikes)
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : '自転車マスタの取得に失敗しました';
+        showToast(msg, 'warning');
+      });
+  }, [showToast]);
 
-  const fetchMetrics = async () => {
+  const fetchMetrics = useCallback(async () => {
     setLoadingMetrics(true);
+    setMetricsError(null);
     try {
       const query = new URLSearchParams({
         range_type: rangeType,
-        ...(bikeId ? { bike_id: bikeId } : {})
+        ...(bikeId ? { bike_id: bikeId } : {}),
       });
-      const res: any = await api.get(`/analytics/metrics?${query.toString()}`);
+      const res = await api.get<{ metrics?: AnalyticsMetric[] }>(
+        `/analytics/metrics?${query.toString()}`
+      );
       setMetrics(res.metrics || []);
-    } catch (err) {
-      console.error(err);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '統計メトリクスの取得に失敗しました';
+      setMetricsError(msg);
     } finally {
       setLoadingMetrics(false);
     }
-  };
+  }, [rangeType, bikeId]);
 
   useEffect(() => {
     fetchMetrics();
-  }, [rangeType, bikeId]);
+  }, [fetchMetrics]);
 
-  const fetchHeatmap = async (targetYear?: string) => {
+  const fetchHeatmap = useCallback(async (targetYear?: string) => {
     setLoadingHeatmap(true);
+    setHeatmapError(null);
     try {
       const query = new URLSearchParams();
       if (targetYear) {
         query.set('year', targetYear);
       }
-      const res: any = await api.get(`/analytics/heatmap?${query.toString()}`);
+      const res = await api.get<{
+        available_years?: string[];
+        selected_year?: string;
+        polylines?: HeatmapPolyline[];
+        routes?: HeatmapRoute[];
+        markers?: HeatmapMarker[];
+      }>(`/analytics/heatmap?${query.toString()}`);
       setAvailableYears(res.available_years || []);
       setSelectedYear(res.selected_year || '');
       setHeatmapData({
         polylines: res.polylines || [],
         routes: res.routes || [],
-        markers: res.markers || []
+        markers: res.markers || [],
       });
-    } catch (err) {
-      console.error(err);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'ヒートマップデータの取得に失敗しました';
+      setHeatmapError(msg);
     } finally {
       setLoadingHeatmap(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchHeatmap(selectedYear || undefined);
@@ -146,6 +168,10 @@ export function useAnalytics() {
     setIsFullscreenMap,
     loadingMetrics,
     loadingHeatmap,
+    metricsError,
+    heatmapError,
+    refetchMetrics: fetchMetrics,
+    refetchHeatmap: () => fetchHeatmap(selectedYear || undefined),
     handleYearChange,
   };
 }

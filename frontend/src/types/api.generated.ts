@@ -38,6 +38,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/internal/images/cleanup-orphans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trigger Orphan Image Cleanup */
+        post: operations["trigger_orphan_image_cleanup_api_internal_images_cleanup_orphans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Auth Me
+         * @description Return authenticated user profile and active auth mode.
+         */
+        get: operations["get_auth_me_api_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bikes": {
         parameters: {
             query?: never;
@@ -147,6 +184,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/places/apply-exclusion-radius": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Exclusion Radius */
+        post: operations["apply_exclusion_radius_api_places_apply_exclusion_radius_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/places/{place_id}": {
         parameters: {
             query?: never;
@@ -178,6 +232,76 @@ export interface paths {
         put: operations["overwrite_place_api_places__place_id__overwrite_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/places/{place_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Place Tags */
+        put: operations["update_place_tags_api_places__place_id__tags_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exclusion-zones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exclusion Zones */
+        get: operations["list_exclusion_zones_api_exclusion_zones_get"];
+        put?: never;
+        /** Create Exclusion Zone */
+        post: operations["create_exclusion_zone_api_exclusion_zones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exclusion-zones/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply Exclusion Zones */
+        post: operations["apply_exclusion_zones_api_exclusion_zones_apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exclusion-zones/{zone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Exclusion Zone */
+        put: operations["update_exclusion_zone_api_exclusion_zones__zone_id__put"];
+        post?: never;
+        /** Delete Exclusion Zone */
+        delete: operations["delete_exclusion_zone_api_exclusion_zones__zone_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -215,6 +339,57 @@ export interface paths {
         post?: never;
         /** Delete Activity */
         delete: operations["delete_activity_api_activities__activity_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activities/{activity_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Activity Tags */
+        put: operations["update_activity_tags_api_activities__activity_id__tags_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activities/{activity_id}/elevation-profile/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fetch Activity Elevation Profile */
+        post: operations["fetch_activity_elevation_profile_api_activities__activity_id__elevation_profile_fetch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/activities/{activity_id}/weather/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fetch Activity Weather */
+        post: operations["fetch_activity_weather_api_activities__activity_id__weather_fetch_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -411,6 +586,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/strava/sync/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Strava Sync Status */
+        get: operations["get_strava_sync_status_api_strava_sync__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strava/backfill-enrichment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trigger Backfill Enrichment */
+        post: operations["trigger_backfill_enrichment_api_strava_backfill_enrichment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/strava/backfill-endpoints": {
         parameters: {
             query?: never;
@@ -428,6 +637,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/strava/oauth/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Strava Oauth Authorize */
+        get: operations["strava_oauth_authorize_api_strava_oauth_authorize_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strava/oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Strava Oauth Callback */
+        get: operations["strava_oauth_callback_api_strava_oauth_callback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/strava/oauth/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Strava Oauth Status */
+        get: operations["strava_oauth_status_api_strava_oauth_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/routes": {
         parameters: {
             query?: never;
@@ -439,6 +699,23 @@ export interface paths {
         get: operations["list_routes_api_routes_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/routes/detect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trigger Route Detection */
+        post: operations["trigger_route_detection_api_routes_detect_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -464,23 +741,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/routes/detect": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Trigger Route Detection */
-        post: operations["trigger_route_detection_api_routes_detect_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -490,6 +750,26 @@ export interface paths {
         };
         /** Search Spots And Routes */
         get: operations["search_spots_and_routes_api_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/images/{object_path}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Protected Image
+         * @description Serve private GCS or local stay images behind IAP authentication.
+         */
+        get: operations["get_protected_image_api_images__object_path__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -587,6 +867,65 @@ export interface components {
             /** Id */
             id: number;
         };
+        /** ActivityDetailResponse */
+        ActivityDetailResponse: {
+            /** Name */
+            name: string;
+            /** Bike Id */
+            bike_id?: number | null;
+            /**
+             * Start Date
+             * Format: date-time
+             */
+            start_date: string;
+            /**
+             * Distance
+             * @default 0
+             */
+            distance: number;
+            /** Moving Time */
+            moving_time?: number | null;
+            /** Elapsed Time */
+            elapsed_time?: number | null;
+            /**
+             * Total Elevation Gain
+             * @default 0
+             */
+            total_elevation_gain: number;
+            /** Calories */
+            calories?: number | null;
+            /** Summary Polyline */
+            summary_polyline?: string | null;
+            /** Route Id */
+            route_id?: number | null;
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Bike Name
+             * @default 未設定
+             */
+            bike_name: string;
+            /** Strava Url */
+            strava_url: string;
+            /** Stay Logs */
+            stay_logs?: components["schemas"]["ActivityStayLogItem"][];
+            /** Tags */
+            tags?: components["schemas"]["ActivityTagItem"][];
+            elevation_profile?: components["schemas"]["ElevationProfileResponse"] | null;
+            weather?: components["schemas"]["ActivityWeatherResponse"] | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** ActivityListItem */
         ActivityListItem: {
             /** Id */
@@ -621,6 +960,8 @@ export interface components {
              * @default 0
              */
             stay_count: number;
+            /** Tags */
+            tags?: components["schemas"]["ActivityTagItem"][];
             /** Created At */
             created_at?: string | null;
             /** Updated At */
@@ -683,6 +1024,113 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ActivityStayLogImageItem */
+        ActivityStayLogImageItem: {
+            /** Id */
+            id: number;
+            /** Stay Log Id */
+            stay_log_id: number;
+            /** Image Url */
+            image_url: string;
+            /** Comment */
+            comment?: string | null;
+            /**
+             * Display Order
+             * @default 1
+             */
+            display_order: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ActivityStayLogItem */
+        ActivityStayLogItem: {
+            /** Id */
+            id: number;
+            /** Activity Id */
+            activity_id: number;
+            /** Place Id */
+            place_id: string;
+            /**
+             * Arrived At
+             * Format: date-time
+             */
+            arrived_at: string;
+            /**
+             * Left At
+             * Format: date-time
+             */
+            left_at: string;
+            /** Stay Duration Seconds */
+            stay_duration_seconds: number;
+            /** Stay Latitude */
+            stay_latitude: number;
+            /** Stay Longitude */
+            stay_longitude: number;
+            /**
+             * Stay Type
+             * @default stop
+             */
+            stay_type: string;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Place Name
+             * @default
+             */
+            place_name: string;
+            /**
+             * Place Address
+             * @default
+             */
+            place_address: string;
+            /**
+             * Category Name
+             * @default 未分類
+             */
+            category_name: string;
+            /**
+             * Category Icon
+             * @default map-pin
+             */
+            category_icon: string;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Images */
+            images?: components["schemas"]["ActivityStayLogImageItem"][];
+        } & {
+            [key: string]: unknown;
+        };
+        /** ActivityTagItem */
+        ActivityTagItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Created At */
+            created_at?: string | null;
+        };
         /** ActivityUpdate */
         ActivityUpdate: {
             /** Name */
@@ -705,6 +1153,241 @@ export interface components {
             summary_polyline?: string | null;
             /** Route Id */
             route_id?: number | null;
+        };
+        /** ActivityWeatherResponse */
+        ActivityWeatherResponse: {
+            /** Activity Id */
+            activity_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "no_data" | "error";
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Weather Code */
+            weather_code?: number | null;
+            /** Weather Label */
+            weather_label?: string | null;
+            /** Temp Max C */
+            temp_max_c?: number | null;
+            /** Temp Min C */
+            temp_min_c?: number | null;
+            /** Humidity Max Pct */
+            humidity_max_pct?: number | null;
+            /** Humidity Min Pct */
+            humidity_min_pct?: number | null;
+            /** Wind Speed Max Ms */
+            wind_speed_max_ms?: number | null;
+            /** Wind Direction Max Deg */
+            wind_direction_max_deg?: number | null;
+            /** Wind Speed Min Ms */
+            wind_speed_min_ms?: number | null;
+            /** Wind Direction Min Deg */
+            wind_direction_min_deg?: number | null;
+            /**
+             * Provider
+             * @default open-meteo
+             */
+            provider: string;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+        };
+        /** ApplyExclusionRadiusRequest */
+        ApplyExclusionRadiusRequest: {
+            /**
+             * Overwrite Manual
+             * @default false
+             */
+            overwrite_manual: boolean;
+            /**
+             * Radius Meters
+             * @default 600
+             */
+            radius_meters: number;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /** ApplyExclusionRadiusResponse */
+        ApplyExclusionRadiusResponse: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Radius Meters */
+            radius_meters: number;
+            /** Matched Anchors */
+            matched_anchors: string[];
+            /** Updated Count */
+            updated_count: number;
+            /** Skipped Locked Count */
+            skipped_locked_count: number;
+            /** Preview Places */
+            preview_places?: components["schemas"]["ExclusionPreviewPlace"][];
+        };
+        /** ApplyExclusionZonesRequest */
+        ApplyExclusionZonesRequest: {
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Overwrite Manual
+             * @default false
+             */
+            overwrite_manual: boolean;
+            /**
+             * Delete Merged Places
+             * @default true
+             */
+            delete_merged_places: boolean;
+        };
+        /** ApplyExclusionZonesResponse */
+        ApplyExclusionZonesResponse: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Zone Count */
+            zone_count: number;
+            /** Target Place Count */
+            target_place_count: number;
+            /** Reassigned Stay Logs Count */
+            reassigned_stay_logs_count: number;
+            /** Migrated Place Tags Count */
+            migrated_place_tags_count: number;
+            /** Deleted Places Count */
+            deleted_places_count: number;
+            /** Skipped Locked Count */
+            skipped_locked_count: number;
+            /** Preview Items */
+            preview_items?: components["schemas"]["ExclusionZoneApplyPreviewItem"][];
+        };
+        /** AuthMeResponse */
+        AuthMeResponse: {
+            /** User Id */
+            user_id: string;
+            /** Email */
+            email: string;
+            /**
+             * Auth Mode
+             * @enum {string}
+             */
+            auth_mode: "iap" | "local_bypass";
+        };
+        /** BackfillEndpointsRequest */
+        BackfillEndpointsRequest: {
+            /**
+             * Only Missing
+             * @default true
+             */
+            only_missing: boolean;
+            /** After Date */
+            after_date?: string | null;
+            /** Before Date */
+            before_date?: string | null;
+            /**
+             * Limit
+             * @default 50
+             */
+            limit: number;
+            /**
+             * Force Update
+             * @default false
+             */
+            force_update: boolean;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /** BackfillEndpointsResponse */
+        BackfillEndpointsResponse: {
+            /**
+             * Status
+             * @default success
+             */
+            status: string;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /**
+             * Processed Activities
+             * @default 0
+             */
+            processed_activities: number;
+            /**
+             * Created Endpoint Logs
+             * @default 0
+             */
+            created_endpoint_logs: number;
+        };
+        /** BackfillEnrichmentRequest */
+        BackfillEnrichmentRequest: {
+            /** Targets */
+            targets?: ("elevation" | "weather")[];
+            /**
+             * Limit
+             * @default 25
+             */
+            limit: number;
+            /** After Date */
+            after_date?: string | null;
+            /** Before Date */
+            before_date?: string | null;
+            /**
+             * Order
+             * @default newest_first
+             * @enum {string}
+             */
+            order: "newest_first" | "oldest_first";
+            /**
+             * Only Missing
+             * @default true
+             */
+            only_missing: boolean;
+            /**
+             * Skip No Gps
+             * @default true
+             */
+            skip_no_gps: boolean;
+            /**
+             * Retry Failed
+             * @default false
+             */
+            retry_failed: boolean;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /** BackfillEnrichmentResponse */
+        BackfillEnrichmentResponse: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Target Count */
+            target_count: number;
+            /** Processed Count */
+            processed_count: number;
+            /** Elevation Updated */
+            elevation_updated: number;
+            /** Weather Updated */
+            weather_updated: number;
+            /** No Data Marked */
+            no_data_marked: number;
+            /** Failed Count */
+            failed_count: number;
+            /** Skipped Count */
+            skipped_count: number;
         };
         /** BikeCreate */
         BikeCreate: {
@@ -798,6 +1481,140 @@ export interface components {
             total_ride_count: number;
             /** Total Stay Spots */
             total_stay_spots: number;
+        };
+        /** ElevationPoint */
+        ElevationPoint: {
+            /** D */
+            d: number;
+            /** A */
+            a: number;
+            /** G */
+            g: number;
+        };
+        /** ElevationProfileResponse */
+        ElevationProfileResponse: {
+            /** Activity Id */
+            activity_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "no_data" | "error";
+            /** Points */
+            points?: components["schemas"]["ElevationPoint"][];
+            /** Min Elevation M */
+            min_elevation_m?: number | null;
+            /** Max Elevation M */
+            max_elevation_m?: number | null;
+            /** Max Grade Pct */
+            max_grade_pct?: number | null;
+            /**
+             * Point Count
+             * @default 0
+             */
+            point_count: number;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+        };
+        /** ExclusionPreviewPlace */
+        ExclusionPreviewPlace: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Distance M */
+            distance_m: number;
+            /** Exclude From Analytics */
+            exclude_from_analytics: boolean;
+            /** Exclusion Locked */
+            exclusion_locked: boolean;
+        };
+        /** ExclusionZoneApplyPreviewItem */
+        ExclusionZoneApplyPreviewItem: {
+            /** Place Id */
+            place_id: string;
+            /** Place Name */
+            place_name: string;
+            /** Stay Log Count */
+            stay_log_count: number;
+            /** Distance M */
+            distance_m: number;
+            /** Target Zone Id */
+            target_zone_id: number;
+            /** Target Zone Name */
+            target_zone_name: string;
+            /** Will Delete */
+            will_delete: boolean;
+        };
+        /** ExclusionZoneCreate */
+        ExclusionZoneCreate: {
+            /** Name */
+            name: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Radius Meters
+             * @default 600
+             */
+            radius_meters: number;
+        };
+        /** ExclusionZoneDeleteResponse */
+        ExclusionZoneDeleteResponse: {
+            /**
+             * Status
+             * @default deleted
+             */
+            status: string;
+            /** Id */
+            id: number;
+            /** Anchor Place Deleted */
+            anchor_place_deleted: boolean;
+        };
+        /** ExclusionZoneResponse */
+        ExclusionZoneResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Radius Meters */
+            radius_meters: number;
+            /** Anchor Place Id */
+            anchor_place_id: string;
+            /**
+             * Stay Log Count
+             * @default 0
+             */
+            stay_log_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ExclusionZoneUpdate */
+        ExclusionZoneUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Radius Meters */
+            radius_meters?: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -908,6 +1725,88 @@ export interface components {
             /** Metrics */
             metrics: components["schemas"]["MetricItem"][];
         };
+        /** NearbyPlaceItem */
+        NearbyPlaceItem: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Address
+             * @default
+             */
+            address: string | null;
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Category Name
+             * @default 未分類
+             */
+            category_name: string;
+            /**
+             * Source
+             * @default local_db
+             */
+            source: string;
+            /** Distance M */
+            distance_m: number;
+        };
+        /** OAuthAuthorizeResponse */
+        OAuthAuthorizeResponse: {
+            /** Authorize Url */
+            authorize_url: string;
+        };
+        /** OAuthStatusResponse */
+        OAuthStatusResponse: {
+            /** Configured */
+            configured: boolean;
+            /** Has Client Credentials */
+            has_client_credentials: boolean;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "oauth_tokens" | "env" | "none";
+            /** Expires At */
+            expires_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** OrphanCleanupRequest */
+        OrphanCleanupRequest: {
+            /**
+             * Dry Run
+             * @default true
+             */
+            dry_run: boolean;
+            /**
+             * Min Age Hours
+             * @default 24
+             */
+            min_age_hours: number;
+            /**
+             * Limit
+             * @default 100
+             */
+            limit: number;
+        };
+        /** OrphanCleanupResponse */
+        OrphanCleanupResponse: {
+            /** Dry Run */
+            dry_run: boolean;
+            /** Scanned Count */
+            scanned_count: number;
+            /** Orphan Count */
+            orphan_count: number;
+            /** Deleted Count */
+            deleted_count: number;
+            /** Skipped Recent Count */
+            skipped_recent_count: number;
+            /** Orphan Paths */
+            orphan_paths?: string[];
+        };
         /** OverwritePlaceRequest */
         OverwritePlaceRequest: {
             /** New Place Id */
@@ -990,6 +1889,8 @@ export interface components {
             comment?: string | null;
             /** Id */
             id: string;
+            /** Exclude From Analytics */
+            exclude_from_analytics?: boolean | null;
         };
         /** PlaceListItem */
         PlaceListItem: {
@@ -1011,6 +1912,16 @@ export interface components {
             longitude: number;
             /** Comment */
             comment?: string | null;
+            /**
+             * Exclude From Analytics
+             * @default false
+             */
+            exclude_from_analytics: boolean;
+            /**
+             * Exclusion Locked
+             * @default false
+             */
+            exclusion_locked: boolean;
             /**
              * Visit Count
              * @default 0
@@ -1050,6 +1961,16 @@ export interface components {
             comment?: string | null;
             /** Id */
             id: string;
+            /**
+             * Exclude From Analytics
+             * @default false
+             */
+            exclude_from_analytics: boolean;
+            /**
+             * Exclusion Locked
+             * @default false
+             */
+            exclusion_locked: boolean;
             /**
              * Created At
              * Format: date-time
@@ -1093,6 +2014,10 @@ export interface components {
             longitude?: number | null;
             /** Comment */
             comment?: string | null;
+            /** Exclude From Analytics */
+            exclude_from_analytics?: boolean | null;
+            /** Exclusion Locked */
+            exclusion_locked?: boolean | null;
         };
         /** RecentActivityItem */
         RecentActivityItem: {
@@ -1111,6 +2036,128 @@ export interface components {
             distance_km: number;
             /** Elevation Gain */
             elevation_gain: number;
+        };
+        /** RouteActivityItem */
+        RouteActivityItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Start Date
+             * Format: date-time
+             */
+            start_date: string;
+            /** Distance Km */
+            distance_km: number;
+            /** Moving Time */
+            moving_time?: number | null;
+            /**
+             * Total Elevation Gain
+             * @default 0
+             */
+            total_elevation_gain: number;
+            /** Summary Polyline */
+            summary_polyline?: string | null;
+            /** Strava Url */
+            strava_url: string;
+            weather?: components["schemas"]["RouteWeatherSummary"] | null;
+        };
+        /** RouteDetailResponse */
+        RouteDetailResponse: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Summary Polyline */
+            summary_polyline?: string | null;
+            /** Activity Count */
+            activity_count: number;
+            representative_elevation_profile?: components["schemas"]["ElevationProfileResponse"] | null;
+            /** Activities */
+            activities?: components["schemas"]["RouteActivityItem"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** RouteDetectRequest */
+        RouteDetectRequest: {
+            /**
+             * Scope
+             * @default incremental
+             * @enum {string}
+             */
+            scope: "incremental" | "full_rebuild";
+            /**
+             * Preserve Custom Names
+             * @default true
+             */
+            preserve_custom_names: boolean;
+            /**
+             * Preserve Manual Links
+             * @default true
+             */
+            preserve_manual_links: boolean;
+            /**
+             * Delete Orphans
+             * @default false
+             */
+            delete_orphans: boolean;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /** RouteDetectResponse */
+        RouteDetectResponse: {
+            /**
+             * Status
+             * @default success
+             */
+            status: string;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /** Detected Routes */
+            detected_routes: number;
+            /** Grouped Activities */
+            grouped_activities: number;
+            /**
+             * Deleted Orphans
+             * @default 0
+             */
+            deleted_orphans: number;
+        };
+        /** RouteListItem */
+        RouteListItem: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Summary Polyline */
+            summary_polyline?: string | null;
+            /** Activity Count */
+            activity_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** RouteRankingItem */
         RouteRankingItem: {
@@ -1159,6 +2206,17 @@ export interface components {
             /** Summary Polyline */
             summary_polyline?: string | null;
         };
+        /** RouteWeatherSummary */
+        RouteWeatherSummary: {
+            /** Weather Code */
+            weather_code?: number | null;
+            /** Weather Label */
+            weather_label?: string | null;
+            /** Temp Max C */
+            temp_max_c?: number | null;
+            /** Temp Min C */
+            temp_min_c?: number | null;
+        };
         /** SearchResponse */
         SearchResponse: {
             /** Places */
@@ -1204,6 +2262,12 @@ export interface components {
             stay_latitude: number;
             /** Stay Longitude */
             stay_longitude: number;
+            /**
+             * Stay Type
+             * @default stop
+             * @enum {string}
+             */
+            stay_type: "stop" | "start" | "end";
             /** Notes */
             notes?: string | null;
         };
@@ -1260,6 +2324,12 @@ export interface components {
             stay_latitude: number;
             /** Stay Longitude */
             stay_longitude: number;
+            /**
+             * Stay Type
+             * @default stop
+             * @enum {string}
+             */
+            stay_type: "stop" | "start" | "end";
             /** Notes */
             notes?: string | null;
             /** Id */
@@ -1286,8 +2356,139 @@ export interface components {
         };
         /** StayLogUpdate */
         StayLogUpdate: {
+            /** Stay Type */
+            stay_type?: ("stop" | "start" | "end") | null;
             /** Notes */
             notes?: string | null;
+        };
+        /** StravaSyncDryRunResponse */
+        StravaSyncDryRunResponse: {
+            /**
+             * Dry Run
+             * @default true
+             * @constant
+             */
+            dry_run: true;
+            /** Estimated New Activities */
+            estimated_new_activities: number;
+            /** Estimated Strava Requests */
+            estimated_strava_requests: number;
+            /** Estimated Meteo Requests */
+            estimated_meteo_requests: number;
+        };
+        /** StravaSyncQueuedResponse */
+        StravaSyncQueuedResponse: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @default queued
+             */
+            status: string;
+        };
+        /** StravaSyncRequest */
+        StravaSyncRequest: {
+            /**
+             * Mode
+             * @default latest
+             * @enum {string}
+             */
+            mode: "latest" | "days" | "range" | "all";
+            /** Days */
+            days?: number | null;
+            /** After Date */
+            after_date?: string | null;
+            /** Before Date */
+            before_date?: string | null;
+            /**
+             * Max Activities
+             * @default 30
+             */
+            max_activities: number;
+            /**
+             * Skip Existing
+             * @default true
+             */
+            skip_existing: boolean;
+            /**
+             * Detect Stops
+             * @default true
+             */
+            detect_stops: boolean;
+            /**
+             * Detect Endpoints
+             * @default true
+             */
+            detect_endpoints: boolean;
+            /**
+             * Fetch Elevation
+             * @default true
+             */
+            fetch_elevation: boolean;
+            /**
+             * Fetch Weather
+             * @default true
+             */
+            fetch_weather: boolean;
+            /**
+             * Match Routes
+             * @default true
+             */
+            match_routes: boolean;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+        };
+        /** SyncJobResponse */
+        SyncJobResponse: {
+            /** Id */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "paused_rate_limit" | "completed" | "failed";
+            /** After Ts */
+            after_ts?: number | null;
+            /** Before Ts */
+            before_ts?: number | null;
+            /**
+             * Total Items
+             * @default 0
+             */
+            total_items: number;
+            /**
+             * Processed Items
+             * @default 0
+             */
+            processed_items: number;
+            /**
+             * New Count
+             * @default 0
+             */
+            new_count: number;
+            /**
+             * Detected Stops
+             * @default 0
+             */
+            detected_stops: number;
+            /**
+             * Created Places
+             * @default 0
+             */
+            created_places: number;
+            /** Current Activity Name */
+            current_activity_name?: string | null;
+            /** Error Message */
+            error_message?: string | null;
+            /** Started At */
+            started_at?: string | null;
+            /** Finished At */
+            finished_at?: string | null;
+            /** Created At */
+            created_at?: string | null;
         };
         /** TagCreate */
         TagCreate: {
@@ -1305,6 +2506,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** TagSyncRequest */
+        TagSyncRequest: {
+            /** Tag Ids */
+            tag_ids: number[];
         };
         /** UpdateStayLogPlaceRequest */
         UpdateStayLogPlaceRequest: {
@@ -1381,7 +2587,9 @@ export interface operations {
     litestream_status_api_internal_litestream_status_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-ai-token"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1394,6 +2602,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trigger_orphan_image_cleanup_api_internal_images_cleanup_orphans_post: {
+        parameters: {
+            query?: {
+                dry_run?: boolean | null;
+                min_age_hours?: number | null;
+                limit?: number | null;
+            };
+            header?: {
+                "x-ai-token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OrphanCleanupRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrphanCleanupResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_auth_me_api_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthMeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1811,11 +3098,17 @@ export interface operations {
                 /** @description Latitude */
                 lat: number;
                 /** @description Longitude */
-                lng: number;
+                lng?: number | null;
+                /** @description Longitude alias */
+                lon?: number | null;
                 /** @description Radius in meters */
-                radius?: number;
+                radius?: number | null;
+                /** @description Radius in meters alias */
+                radius_m?: number | null;
                 /** @description Search keyword */
                 q?: string | null;
+                /** @description Maximum number of results */
+                limit?: number;
             };
             header?: {
                 "X-Goog-IAP-JWT-Assertion"?: string | null;
@@ -1831,7 +3124,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["NearbyPlaceItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_exclusion_radius_api_places_apply_exclusion_radius_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplyExclusionRadiusRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplyExclusionRadiusResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1983,6 +3311,214 @@ export interface operations {
             };
         };
     };
+    update_place_tags_api_places__place_id__tags_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path: {
+                place_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exclusion_zones_api_exclusion_zones_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExclusionZoneResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_exclusion_zone_api_exclusion_zones_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExclusionZoneCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExclusionZoneResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_exclusion_zones_api_exclusion_zones_apply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ApplyExclusionZonesRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplyExclusionZonesResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_exclusion_zone_api_exclusion_zones__zone_id__put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path: {
+                zone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExclusionZoneUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExclusionZoneResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_exclusion_zone_api_exclusion_zones__zone_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path: {
+                zone_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExclusionZoneDeleteResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_activities_api_activities_get: {
         parameters: {
             query?: {
@@ -1990,6 +3526,8 @@ export interface operations {
                 q?: string | null;
                 /** @description Bike filter */
                 bike_id?: number | null;
+                /** @description Tag filter */
+                tag_id?: number | null;
                 /** @description Sort column: start_date, distance, total_elevation_gain, stay_count */
                 sort_by?: string;
                 /** @description Sort order: asc or desc */
@@ -2079,7 +3617,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ActivityDetailResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2149,6 +3687,115 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_activity_tags_api_activities__activity_id__tags_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path: {
+                activity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_activity_elevation_profile_api_activities__activity_id__elevation_profile_fetch_post: {
+        parameters: {
+            query?: {
+                /** @description Force re-fetch from Strava Streams */
+                force?: boolean;
+            };
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path: {
+                activity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ElevationProfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_activity_weather_api_activities__activity_id__weather_fetch_post: {
+        parameters: {
+            query?: {
+                /** @description Force re-fetch from Open-Meteo */
+                force?: boolean;
+            };
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path: {
+                activity_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityWeatherResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -2639,13 +4286,199 @@ export interface operations {
     };
     trigger_strava_sync_api_strava_sync_post: {
         parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StravaSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StravaSyncDryRunResponse"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StravaSyncQueuedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_strava_sync_status_api_strava_sync__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncJobResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trigger_backfill_enrichment_api_strava_backfill_enrichment_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BackfillEnrichmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillEnrichmentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trigger_backfill_endpoints_api_strava_backfill_endpoints_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["BackfillEndpointsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackfillEndpointsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    strava_oauth_authorize_api_strava_oauth_authorize_get: {
+        parameters: {
             query?: {
-                /** @description Optional past months to sync */
-                limit_months?: number | null;
-                /** @description Sync all time activities regardless of latest activity */
-                all_time?: boolean;
-                /** @description Optional before timestamp filter to sync past activities */
-                before_timestamp?: number | null;
+                /** @description Set to 'json' to return authorize_url as JSON instead of 302 redirect */
+                response_mode?: string | null;
+            };
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OAuthAuthorizeResponse"];
+                };
+            };
+            /** @description Redirect to Strava OAuth authorize page */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    strava_oauth_callback_api_strava_oauth_callback_get: {
+        parameters: {
+            query?: {
+                code?: string | null;
+                state?: string | null;
+                error?: string | null;
+                scope?: string | null;
             };
             header?: {
                 "X-Goog-IAP-JWT-Assertion"?: string | null;
@@ -2675,14 +4508,9 @@ export interface operations {
             };
         };
     };
-    trigger_backfill_endpoints_api_strava_backfill_endpoints_post: {
+    strava_oauth_status_api_strava_oauth_status_get: {
         parameters: {
-            query?: {
-                /** @description Backfill start and end points for all activities */
-                all_activities?: boolean;
-                /** @description Optional past months to limit backfill */
-                limit_months?: number | null;
-            };
+            query?: never;
             header?: {
                 "X-Goog-IAP-JWT-Assertion"?: string | null;
             };
@@ -2697,7 +4525,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OAuthStatusResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2728,7 +4556,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RouteListItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trigger_route_detection_api_routes_detect_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RouteDetectRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RouteDetectResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2761,7 +4624,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RouteDetailResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2845,37 +4708,6 @@ export interface operations {
             };
         };
     };
-    trigger_route_detection_api_routes_detect_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Goog-IAP-JWT-Assertion"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     search_spots_and_routes_api_search_get: {
         parameters: {
             query?: {
@@ -2897,6 +4729,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_protected_image_api_images__object_path__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Goog-IAP-JWT-Assertion"?: string | null;
+            };
+            path: {
+                object_path: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

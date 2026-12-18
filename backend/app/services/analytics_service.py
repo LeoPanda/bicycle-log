@@ -1,10 +1,13 @@
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, cast
 
-from sqlmodel import Session, col, select
+from fastapi import HTTPException, status
+from sqlalchemy import select as sa_select
+from sqlalchemy.orm import QueryableAttribute, selectinload
+from sqlmodel import Session, col, func, select
 
+from app.core.datetime_utils import JST, to_jst_datetime, to_utc_naive
 from app.models.activity import Activity
-from app.models.bike import Bike
 from app.models.category import PlaceCategory
 from app.models.place import Place
 from app.models.route import Route
@@ -25,110 +28,160 @@ from app.schemas.analytics import (
 )
 
 
-def get_dashboard_summary_data(session: Session) -> DashboardResponse:
-    activities = session.exec(select(Activity)).all()
-    places = session.exec(select(Place)).all()
+def _coerce_datetime(val: Any) -> datetime:
+    if isinstance(val, datetime):
+        return val
+    if isinstance(val, str):
+        return datetime.fromisoformat(val)
+    raise ValueError(f"Unsupported datetime value: {val!r}")
 
-    total_distance_m = sum([a.distance for a in activities])
-    total_elevation_m = sum([a.total_elevation_gain for a in activities])
-    total_ride_count = len(activities)
-    total_stay_spots = len(places)
+
+def get_dashboard_summary_data(session: Session) -> DashboardResponse:
+    total_distance_m, total_elevation_m, total_ride_count = session.exec(
+        select(
+            func.coalesce(func.sum(Activity.distance), 0.0),
+            func.coalesce(func.sum(Activity.total_elevation_gain), 0.0),
+            func.count(col(Activity.id)),
+        )
+    ).one()
+
+    total_stay_spots = int(
+        session.exec(
+            select(func.count(col(Place.id))).where(Place.exclude_from_analytics == False)  # noqa: E712
+        ).one()
+        or 0
+    )
 
     recent_activities = session.exec(
-        select(Activity).order_by(col(Activity.start_date).desc()).limit(5)
+        select(Activity)
+        .options(selectinload(cast(QueryableAttribute[Any], Activity.bike)))
+        .order_by(col(Activity.start_date).desc())
+        .limit(5)
     ).all()
 
-    recent_list = []
-    for a in recent_activities:
-        bike = session.get(Bike, a.bike_id) if a.bike_id else None
-        recent_list.append(
-            RecentActivityItem(
-                id=a.id,
-                name=a.name,
-                start_date=a.start_date,
-                bike_name=bike.name if bike else "未設定",
-                distance_km=round(a.distance / 1000.0, 2),
-                elevation_gain=round(a.total_elevation_gain, 1)
-            )
+    recent_list = [
+        RecentActivityItem(
+            id=a.id,
+            name=a.name,
+            start_date=a.start_date,
+            bike_name=a.bike.name if a.bike else "未設定",
+            distance_km=round(a.distance / 1000.0, 2),
+            elevation_gain=round(a.total_elevation_gain, 1),
         )
-
-    stay_logs = session.exec(select(StayLog)).all()
-    spot_counts: Dict[str, Dict[str, Any]] = {}
-    for s in stay_logs:
-        pid = s.place_id
-        if pid not in spot_counts:
-            p = session.get(Place, pid)
-            cat = session.get(PlaceCategory, p.category_id) if (p and p.category_id) else None
-            spot_counts[pid] = {
-                "place_id": pid,
-                "place_name": p.name if p else "不明なスポット",
-                "category_name": cat.name if cat else "未分類",
-                "visit_count": 0,
-                "last_visited_at": s.arrived_at
-            }
-        spot_counts[pid]["visit_count"] += 1
-        if s.arrived_at > spot_counts[pid]["last_visited_at"]:
-            spot_counts[pid]["last_visited_at"] = s.arrived_at
-
-    ranking_raw = sorted(list(spot_counts.values()), key=lambda x: x["visit_count"], reverse=True)[:10]
-    ranking = [
-        SpotRankingItem(
-            place_id=r["place_id"],
-            place_name=r["place_name"],
-            category_name=r["category_name"],
-            visit_count=r["visit_count"],
-            last_visited_at=r["last_visited_at"]
-        ) for r in ranking_raw
+        for a in recent_activities
     ]
 
-    routes = session.exec(select(Route)).all()
-    route_ranking_list = []
-    for r in routes:
-        if r.id is None:
-            continue
-        count = len(session.exec(select(Activity).where(Activity.route_id == r.id)).all())
-        route_ranking_list.append(
-            RouteRankingItem(
-                route_id=r.id,
-                name=r.name,
-                activity_count=count
-            )
+    ranking_rows = session.execute(
+        sa_select(
+            col(Place.id),
+            col(Place.name),
+            func.coalesce(col(PlaceCategory.name), "未分類").label("category_name"),
+            func.count(col(StayLog.id)).label("visit_count"),
+            func.max(col(StayLog.arrived_at)).label("last_visited_at"),
         )
-    route_ranking = sorted(route_ranking_list, key=lambda x: x.activity_count, reverse=True)[:10]
+        .join(Place, col(StayLog.place_id) == col(Place.id))
+        .outerjoin(PlaceCategory, col(Place.category_id) == col(PlaceCategory.id))
+        .where(col(Place.exclude_from_analytics) == False)  # noqa: E712
+        .group_by(col(Place.id), col(Place.name), col(PlaceCategory.name))
+        .order_by(func.count(col(StayLog.id)).desc(), func.max(col(StayLog.arrived_at)).desc())
+        .limit(10)
+    ).all()
+
+    ranking = [
+        SpotRankingItem(
+            place_id=place_id,
+            place_name=place_name,
+            category_name=category_name,
+            visit_count=int(visit_count),
+            last_visited_at=_coerce_datetime(last_visited_at),
+        )
+        for place_id, place_name, category_name, visit_count, last_visited_at in ranking_rows
+    ]
+
+    route_rows = session.exec(
+        select(
+            Route.id,
+            Route.name,
+            func.count(col(Activity.id)).label("activity_count"),
+        )
+        .outerjoin(Activity, col(Activity.route_id) == col(Route.id))
+        .group_by(col(Route.id), col(Route.name))
+        .order_by(func.count(col(Activity.id)).desc(), col(Route.id).asc())
+        .limit(10)
+    ).all()
+
+    route_ranking = [
+        RouteRankingItem(
+            route_id=route_id,
+            name=name,
+            activity_count=int(activity_count),
+        )
+        for route_id, name, activity_count in route_rows
+        if route_id is not None
+    ]
 
     return DashboardResponse(
         summary=DashboardSummary(
-            total_distance_km=round(total_distance_m / 1000.0, 1),
-            total_elevation_gain_m=round(total_elevation_m, 1),
-            total_ride_count=total_ride_count,
-            total_stay_spots=total_stay_spots
+            total_distance_km=round(float(total_distance_m or 0.0) / 1000.0, 1),
+            total_elevation_gain_m=round(float(total_elevation_m or 0.0), 1),
+            total_ride_count=int(total_ride_count or 0),
+            total_stay_spots=total_stay_spots,
         ),
         recent_activities=recent_list,
         ranking=ranking,
-        route_ranking=route_ranking
+        route_ranking=route_ranking,
     )
+
 
 def get_activity_metrics_data(
     session: Session,
     range_type: str = "monthly",
-    bike_id: Optional[int] = None
+    bike_id: Optional[int] = None,
 ) -> MetricsResponse:
-    statement = select(Activity)
-    if bike_id is not None:
-        statement = statement.where(Activity.bike_id == bike_id)
+    if range_type in ("annual", "monthly"):
+        fmt = "%Y年" if range_type == "annual" else "%Y-%m"
+        period_expr = func.strftime(fmt, col(Activity.start_date), "+9 hours")
+        stmt = sa_select(
+            period_expr.label("period"),
+            func.coalesce(func.sum(col(Activity.distance)), 0.0),
+            func.coalesce(func.sum(col(Activity.total_elevation_gain)), 0.0),
+            func.coalesce(func.sum(func.coalesce(col(Activity.moving_time), 0)), 0),
+            func.count(col(Activity.id)),
+            func.coalesce(func.sum(func.coalesce(col(Activity.calories), 0.0)), 0.0),
+        )
+        if bike_id is not None:
+            stmt = stmt.where(col(Activity.bike_id) == bike_id)
+        rows = session.execute(stmt.group_by(period_expr).order_by(period_expr.asc())).all()
+        results = [
+            MetricItem(
+                period=str(period),
+                distance_km=round(float(dist_m or 0.0) / 1000.0, 2),
+                elevation_m=round(float(elev_m or 0.0), 1),
+                moving_hours=round(float(moving_s or 0) / 3600.0, 2),
+                ride_count=int(ride_cnt or 0),
+                calories_kcal=round(float(cal or 0.0), 1),
+            )
+            for period, dist_m, elev_m, moving_s, ride_cnt, cal in rows
+            if period is not None
+        ]
+        return MetricsResponse(range_type=range_type, metrics=results)
 
-    activities = session.exec(statement.order_by(col(Activity.start_date).asc())).all()
+    stmt_weekly = sa_select(
+        col(Activity.start_date),
+        col(Activity.distance),
+        col(Activity.total_elevation_gain),
+        col(Activity.moving_time),
+        col(Activity.calories),
+    )
+    if bike_id is not None:
+        stmt_weekly = stmt_weekly.where(col(Activity.bike_id) == bike_id)
+    rows_weekly = session.execute(stmt_weekly.order_by(col(Activity.start_date).asc())).all()
 
     grouped: Dict[str, Dict[str, Any]] = {}
-    for a in activities:
-        dt = a.start_date
-        if range_type == "annual":
-            key = dt.strftime("%Y年")
-        elif range_type == "weekly":
-            key = f"{dt.year}-W{dt.isocalendar()[1]:02d}"
-        else:
-            key = dt.strftime("%Y-%m")
-
+    for start_dt, dist, elev, moving_t, cal in rows_weekly:
+        start_jst = to_jst_datetime(start_dt)
+        iso_year, iso_week, _ = start_jst.isocalendar()
+        key = f"{iso_year}-W{iso_week:02d}"
         if key not in grouped:
             grouped[key] = {
                 "period": key,
@@ -136,132 +189,170 @@ def get_activity_metrics_data(
                 "elevation_m": 0.0,
                 "moving_hours": 0.0,
                 "ride_count": 0,
-                "calories_kcal": 0.0
+                "calories_kcal": 0.0,
             }
-
-        grouped[key]["distance_km"] += a.distance / 1000.0
-        grouped[key]["elevation_m"] += a.total_elevation_gain
-        grouped[key]["moving_hours"] += (a.moving_time or 0) / 3600.0
+        grouped[key]["distance_km"] += (dist or 0.0) / 1000.0
+        grouped[key]["elevation_m"] += elev or 0.0
+        grouped[key]["moving_hours"] += (moving_t or 0) / 3600.0
         grouped[key]["ride_count"] += 1
-        grouped[key]["calories_kcal"] += (a.calories or 0.0)
+        grouped[key]["calories_kcal"] += cal or 0.0
 
-    results = []
-    for period_key in sorted(grouped.keys()):
-        item = grouped[period_key]
-        results.append(
-            MetricItem(
-                period=item["period"],
-                distance_km=round(item["distance_km"], 2),
-                elevation_m=round(item["elevation_m"], 1),
-                moving_hours=round(item["moving_hours"], 2),
-                ride_count=int(item["ride_count"]),
-                calories_kcal=round(item["calories_kcal"], 1)
-            )
+    results_weekly = [
+        MetricItem(
+            period=grouped[k]["period"],
+            distance_km=round(grouped[k]["distance_km"], 2),
+            elevation_m=round(grouped[k]["elevation_m"], 1),
+            moving_hours=round(grouped[k]["moving_hours"], 2),
+            ride_count=int(grouped[k]["ride_count"]),
+            calories_kcal=round(grouped[k]["calories_kcal"], 1),
         )
+        for k in sorted(grouped.keys())
+    ]
+    return MetricsResponse(range_type=range_type, metrics=results_weekly)
 
-    return MetricsResponse(range_type=range_type, metrics=results)
 
 def get_heatmap_data_service(
     session: Session,
-    year: Optional[str] = None
+    year: Optional[str] = None,
 ) -> HeatmapResponse:
-    all_activities = session.exec(select(Activity)).all()
-    available_years_set = set()
-    for a in all_activities:
-        if a.start_date:
-            available_years_set.add(str(a.start_date.year))
-    available_years = sorted(list(available_years_set), reverse=True)
+    year_rows = session.exec(
+        select(func.distinct(func.strftime("%Y", col(Activity.start_date), "+9 hours"))).where(
+            Activity.start_date != None  # noqa: E711
+        )
+    ).all()
+    available_years = sorted({str(y) for y in year_rows if y}, reverse=True)
     if not available_years:
-        available_years = [str(datetime.now().year)]
+        available_years = [str(datetime.now(JST).year)]
 
     selected_year = year
     if not selected_year or selected_year == "latest":
         selected_year = available_years[0]
 
-    unlinked_activities = session.exec(
-        select(Activity)
-        .where(Activity.route_id == None)  # noqa: E711
-        .order_by(col(Activity.start_date).desc())
-    ).all()
-
+    year_start: Optional[datetime] = None
+    year_end: Optional[datetime] = None
     if selected_year != "all":
-        target_y = int(selected_year)
-        unlinked_activities = [a for a in unlinked_activities if a.start_date and a.start_date.year == target_y]
-
-    places = session.exec(select(Place)).all()
-    routes = session.exec(select(Route).order_by(col(Route.id).asc())).all()
-
-    polylines = []
-    for a in unlinked_activities:
-        if a.summary_polyline:
-            polylines.append(
-                HeatmapPolyline(
-                    activity_id=a.id,
-                    name=a.name,
-                    start_date=a.start_date,
-                    distance_km=round(a.distance / 1000.0, 2) if a.distance else 0.0,
-                    polyline=a.summary_polyline,
-                    strava_url=f"https://www.strava.com/activities/{a.id}"
-                )
-            )
-
-    routes_list = []
-    for r in routes:
-        linked_acts = session.exec(
-            select(Activity).where(Activity.route_id == r.id).order_by(col(Activity.start_date).desc())
-        ).all()
-        if selected_year != "all":
+        try:
             target_y = int(selected_year)
-            linked_acts = [la for la in linked_acts if la.start_date and la.start_date.year == target_y]
-
-        acts_summary = []
-        for la in linked_acts:
-            acts_summary.append(
-                HeatmapRouteActivity(
-                    id=la.id,
-                    name=la.name,
-                    start_date=la.start_date,
-                    distance_km=round(la.distance / 1000.0, 2) if la.distance else 0.0
-                )
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid year parameter: {selected_year}",
             )
+        year_start = to_utc_naive(datetime(target_y, 1, 1, tzinfo=JST))
+        year_end = to_utc_naive(datetime(target_y + 1, 1, 1, tzinfo=JST))
 
-        if r.id is not None and r.summary_polyline and (len(linked_acts) > 0 or selected_year == "all"):
+    unlinked_stmt = select(Activity).where(
+        Activity.route_id == None,  # noqa: E711
+        Activity.summary_polyline != None,  # noqa: E711
+    )
+    if year_start is not None and year_end is not None:
+        unlinked_stmt = unlinked_stmt.where(
+            Activity.start_date >= year_start,
+            Activity.start_date < year_end,
+        )
+    unlinked_activities = session.exec(unlinked_stmt.order_by(col(Activity.start_date).desc())).all()
+
+    polylines = [
+        HeatmapPolyline(
+            activity_id=a.id,
+            name=a.name,
+            start_date=a.start_date,
+            distance_km=round(a.distance / 1000.0, 2) if a.distance else 0.0,
+            polyline=a.summary_polyline,
+            strava_url=f"https://www.strava.com/activities/{a.id}",
+        )
+        for a in unlinked_activities
+        if a.summary_polyline
+    ]
+
+    routes = session.exec(select(Route).order_by(col(Route.id).asc())).all()
+    linked_stmt = select(Activity).where(Activity.route_id != None)  # noqa: E711
+    if year_start is not None and year_end is not None:
+        linked_stmt = linked_stmt.where(
+            Activity.start_date >= year_start,
+            Activity.start_date < year_end,
+        )
+    linked_acts = session.exec(linked_stmt.order_by(col(Activity.start_date).desc())).all()
+    acts_by_route: Dict[int, List[HeatmapRouteActivity]] = {}
+    for la in linked_acts:
+        if la.route_id is None:
+            continue
+        acts_by_route.setdefault(la.route_id, []).append(
+            HeatmapRouteActivity(
+                id=la.id,
+                name=la.name,
+                start_date=la.start_date,
+                distance_km=round(la.distance / 1000.0, 2) if la.distance else 0.0,
+            )
+        )
+
+    routes_list: List[HeatmapRoute] = []
+    for r in routes:
+        if r.id is None or not r.summary_polyline:
+            continue
+        r_acts = acts_by_route.get(r.id, [])
+        if len(r_acts) > 0 or selected_year == "all":
             routes_list.append(
                 HeatmapRoute(
                     route_id=r.id,
                     name=r.name,
                     summary_polyline=r.summary_polyline,
-                    activity_count=len(linked_acts),
-                    activities=acts_summary
+                    activity_count=len(r_acts),
+                    activities=r_acts,
                 )
             )
 
-    markers = []
-    for p in places:
-        cat = session.get(PlaceCategory, p.category_id) if p.category_id else None
-        stay_logs = session.exec(select(StayLog).where(StayLog.place_id == p.id)).all()
-        if selected_year != "all":
-            target_y = int(selected_year)
-            stay_logs = [s for s in stay_logs if s.arrived_at and s.arrived_at.year == target_y]
+    marker_stmt = (
+        sa_select(
+            col(Place.id),
+            col(Place.name),
+            col(Place.address),
+            col(Place.latitude),
+            col(Place.longitude),
+            func.coalesce(col(PlaceCategory.name), "未分類").label("category_name"),
+            func.coalesce(col(PlaceCategory.icon), "map-pin").label("category_icon"),
+            func.count(col(StayLog.id)).label("visit_count"),
+        )
+        .join(StayLog, col(Place.id) == col(StayLog.place_id))
+        .outerjoin(PlaceCategory, col(Place.category_id) == col(PlaceCategory.id))
+        .where(col(Place.exclude_from_analytics) == False)  # noqa: E712
+    )
+    if year_start is not None and year_end is not None:
+        marker_stmt = marker_stmt.where(
+            col(StayLog.arrived_at) >= year_start,
+            col(StayLog.arrived_at) < year_end,
+        )
+    marker_rows = session.execute(
+        marker_stmt.group_by(
+            col(Place.id),
+            col(Place.name),
+            col(Place.address),
+            col(Place.latitude),
+            col(Place.longitude),
+            col(PlaceCategory.name),
+            col(PlaceCategory.icon),
+        )
+    ).all()
 
-        if len(stay_logs) > 0:
-            markers.append(
-                HeatmapMarker(
-                    place_id=p.id,
-                    name=p.name,
-                    address=p.address,
-                    latitude=p.latitude,
-                    longitude=p.longitude,
-                    category_name=cat.name if cat else "未分類",
-                    category_icon=(cat.icon or "map-pin") if cat else "map-pin",
-                    visit_count=len(stay_logs)
-                )
-            )
+    markers = [
+        HeatmapMarker(
+            place_id=pid,
+            name=pname,
+            address=paddr,
+            latitude=plat,
+            longitude=plng,
+            category_name=cat_name,
+            category_icon=cat_icon or "map-pin",
+            visit_count=int(vcnt),
+        )
+        for pid, pname, paddr, plat, plng, cat_name, cat_icon, vcnt in marker_rows
+        if int(vcnt) > 0
+    ]
 
     return HeatmapResponse(
         available_years=available_years,
         selected_year=selected_year,
         polylines=polylines,
         routes=routes_list,
-        markers=markers
+        markers=markers,
     )

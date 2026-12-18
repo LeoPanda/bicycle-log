@@ -11,3 +11,15 @@
 .map-tiles-grayscale {
   filter: grayscale(100%) contrast(105%);
 }
+
+/* Native <dialog> scroll containment (modern-web-guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

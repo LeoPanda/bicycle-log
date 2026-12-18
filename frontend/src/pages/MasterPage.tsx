@@ -1,17 +1,24 @@
-import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Bike as BikeIcon, MapPin, Tag as TagIcon, Navigation as RouteIcon, RefreshCw, AlertTriangle } from 'lucide-react';
-import { api } from '../services/api';
-import { Bike, PlaceCategory, Tag, RouteMaster } from '../types';
+import React, { useCallback, useEffect, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { Bike as BikeIcon, MapPin, Navigation as RouteIcon, RefreshCw, Tag as TagIcon, Wrench } from 'lucide-react';
+import { ErrorBanner } from '../components/ErrorBanner';
+import { RouteDetailModal } from '../components/RouteDetailModal';
 import { BikeSettingsTab } from '../components/master/BikeSettingsTab';
 import { CategorySettingsTab } from '../components/master/CategorySettingsTab';
-import { TagSettingsTab } from '../components/master/TagSettingsTab';
 import { RouteSettingsTab } from '../components/master/RouteSettingsTab';
-import { RouteDetailModal } from '../components/RouteDetailModal';
+import { SystemMaintenanceTab } from '../components/master/SystemMaintenanceTab';
+import { TagSettingsTab } from '../components/master/TagSettingsTab';
+import { api } from '../services/api';
+import type { Bike, PlaceCategory, RouteMaster, Tag } from '../types';
+
+type MasterTab = 'bikes' | 'categories' | 'tags' | 'routes' | 'settings';
 
 export const MasterPage: React.FC = () => {
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<'bikes' | 'categories' | 'tags' | 'routes'>('bikes');
+  const [activeTab, setActiveTab] = useState<MasterTab>(() =>
+    location.pathname === '/settings' ? 'settings' : 'bikes'
+  );
 
   const [bikes, setBikes] = useState<Bike[]>([]);
   const [categories, setCategories] = useState<PlaceCategory[]>([]);
@@ -22,7 +29,8 @@ export const MasterPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const routeIdParam = searchParams.get('route_id');
-  const viewRouteId = routeIdParam && !isNaN(parseInt(routeIdParam, 10)) ? parseInt(routeIdParam, 10) : null;
+  const viewRouteId =
+    routeIdParam && !isNaN(parseInt(routeIdParam, 10)) ? parseInt(routeIdParam, 10) : null;
 
   const openViewModal = (routeId: number) => {
     const newParams = new URLSearchParams(searchParams);
@@ -37,7 +45,11 @@ export const MasterPage: React.FC = () => {
     setSearchParams(newParams, { replace: true });
   };
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    if (activeTab === 'settings') {
+      setErrorMessage(null);
+      return;
+    }
     setLoading(true);
     setErrorMessage(null);
     try {
@@ -54,96 +66,102 @@ export const MasterPage: React.FC = () => {
         const res = await api.get<RouteMaster[]>('/routes');
         setRoutes(res);
       }
-    } catch (err: any) {
-      setErrorMessage(err.message);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'マスタデータの取得に失敗しました';
+      setErrorMessage(msg);
     } finally {
       setLoading(false);
     }
-  };
+  }, [activeTab]);
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam === 'categories' || tabParam === 'tags' || tabParam === 'routes') {
+    if (
+      tabParam === 'categories' ||
+      tabParam === 'tags' ||
+      tabParam === 'routes' ||
+      tabParam === 'settings' ||
+      tabParam === 'bikes'
+    ) {
       setActiveTab(tabParam);
+    } else if (location.pathname === '/settings') {
+      setActiveTab('settings');
     } else {
       setActiveTab('bikes');
     }
-  }, [searchParams]);
+  }, [searchParams, location.pathname]);
 
   useEffect(() => {
     loadData();
-  }, [activeTab]);
+  }, [loadData]);
 
-  const handleTabChange = (tab: 'bikes' | 'categories' | 'tags' | 'routes') => {
+  const handleTabChange = (tab: MasterTab) => {
     setActiveTab(tab);
     const newParams = new URLSearchParams(searchParams);
     newParams.set('tab', tab);
     setSearchParams(newParams);
   };
 
+  const tabs: Array<{ id: MasterTab; label: string; Icon: React.FC<{ className?: string }> }> = [
+    { id: 'bikes', label: '自転車マスタ', Icon: BikeIcon },
+    { id: 'categories', label: 'スポットカテゴリ', Icon: MapPin },
+    { id: 'tags', label: 'タグマスタ', Icon: TagIcon },
+    { id: 'routes', label: '定番ルート管理', Icon: RouteIcon },
+    { id: 'settings', label: 'システム設定・連携', Icon: Wrench },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white">マスタデータ管理</h1>
-          <p className="text-xs text-slate-500 mt-0.5">自転車・スポットカテゴリ・タグ・定番ルートの保守設定</p>
+          <h1 className="text-2xl font-black text-slate-900 dark:text-slate-50">マスタデータ・システム設定</h1>
+          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+            自転車・スポットカテゴリ・タグ・定番ルート・外部連携と一括保守
+          </p>
         </div>
       </div>
 
       {errorMessage && (
-        <div className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 rounded-2xl flex items-center gap-3 text-rose-700 dark:text-rose-300 text-xs">
-          <AlertTriangle className="w-5 h-5 flex-shrink-0" />
-          <span>{errorMessage}</span>
-        </div>
+        <ErrorBanner title="マスタデータ取得エラー" message={errorMessage} onRetry={loadData} />
       )}
 
-      {/* Tabs */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800 -mb-px">
-        {[
-          { id: 'bikes', label: '自転車マスタ', Icon: BikeIcon },
-          { id: 'categories', label: 'スポットカテゴリ', Icon: MapPin },
-          { id: 'tags', label: 'タグマスタ', Icon: TagIcon },
-          { id: 'routes', label: '定番ルート管理', Icon: RouteIcon },
-        ].map(({ id, label, Icon }) => (
+      <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800 -mb-px">
+        {tabs.map(({ id, label, Icon }) => (
           <button
             key={id}
-            onClick={() => handleTabChange(id as any)}
-            className={`flex items-center gap-2 px-6 py-3 font-bold text-sm border-b-2 transition ${
+            type="button"
+            onClick={() => handleTabChange(id)}
+            className={`min-h-[44px] shrink-0 flex items-center gap-2 px-5 py-3 font-bold text-sm border-b-2 transition ${
               activeTab === id
-                ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                ? 'border-sky-600 text-sky-700 dark:border-sky-400 dark:text-sky-300'
+                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
             }`}
           >
-            <Icon className="w-4 h-4" />
-            {label}
+            <Icon className="w-4 h-4" aria-hidden="true" />
+            <span>{label}</span>
           </button>
         ))}
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center py-20">
-          <RefreshCw className="w-8 h-8 animate-spin text-blue-600" />
+          <RefreshCw className="w-8 h-8 animate-spin text-sky-600 dark:text-sky-400" aria-label="読み込み中" />
         </div>
       ) : (
         <>
           {activeTab === 'bikes' && <BikeSettingsTab bikes={bikes} onRefresh={loadData} />}
-          {activeTab === 'categories' && <CategorySettingsTab categories={categories} onRefresh={loadData} />}
+          {activeTab === 'categories' && (
+            <CategorySettingsTab categories={categories} onRefresh={loadData} />
+          )}
           {activeTab === 'tags' && <TagSettingsTab tags={tags} onRefresh={loadData} />}
           {activeTab === 'routes' && (
-            <RouteSettingsTab
-              routes={routes}
-              onRefresh={loadData}
-              onOpenViewModal={openViewModal}
-            />
+            <RouteSettingsTab routes={routes} onRefresh={loadData} onOpenViewModal={openViewModal} />
           )}
+          {activeTab === 'settings' && <SystemMaintenanceTab />}
         </>
       )}
 
-      <RouteDetailModal
-        routeId={viewRouteId}
-        onClose={handleCloseViewModal}
-        onUpdated={loadData}
-      />
+      <RouteDetailModal routeId={viewRouteId} onClose={handleCloseViewModal} onUpdated={loadData} />
     </div>
   );
 };

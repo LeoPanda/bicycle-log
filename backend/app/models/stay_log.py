@@ -1,8 +1,9 @@
-from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
 from pydantic import NaiveDatetime
 from sqlmodel import Field, Relationship, SQLModel
+
+from app.core.datetime_utils import utc_now_naive
 
 if TYPE_CHECKING:
     from app.models.activity import Activity
@@ -19,8 +20,8 @@ class StayLogImage(StayLogImageBase, table=True):
 
     id: Optional[int] = Field(default=None, primary_key=True)
     stay_log_id: int = Field(foreign_key="stay_logs.id", nullable=False)
-    created_at: NaiveDatetime = Field(default_factory=datetime.now)
-    updated_at: NaiveDatetime = Field(default_factory=datetime.now)
+    created_at: NaiveDatetime = Field(default_factory=utc_now_naive)
+    updated_at: NaiveDatetime = Field(default_factory=utc_now_naive)
 
     stay_log: Optional["StayLog"] = Relationship(back_populates="images")
 
@@ -35,14 +36,15 @@ class StayLogBase(SQLModel):
     stay_duration_seconds: int = Field(nullable=False)
     stay_latitude: float = Field(nullable=False)
     stay_longitude: float = Field(nullable=False)
+    stay_type: str = Field(default="stop", nullable=False)
     notes: Optional[str] = Field(default=None)
 
 class StayLog(StayLogBase, table=True):
     __tablename__ = "stay_logs"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    created_at: NaiveDatetime = Field(default_factory=datetime.now)
-    updated_at: NaiveDatetime = Field(default_factory=datetime.now)
+    created_at: NaiveDatetime = Field(default_factory=utc_now_naive)
+    updated_at: NaiveDatetime = Field(default_factory=utc_now_naive)
 
     activity: Optional["Activity"] = Relationship(back_populates="stay_logs")
     place: Optional["Place"] = Relationship(back_populates="stay_logs")
@@ -52,4 +54,5 @@ class StayLogCreate(StayLogBase):
     pass
 
 class StayLogUpdate(SQLModel):
+    stay_type: Optional[str] = None
     notes: Optional[str] = None

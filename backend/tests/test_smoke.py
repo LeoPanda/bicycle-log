@@ -15,12 +15,13 @@ def test_health_check(client):
 
 
 def test_system_version(client):
-    """[REQ-NF05] システムバージョン取得 API が 2.2.0 を返すこと"""
+    """[REQ-NF05] システムバージョン取得 API が 2.3.0 を返すこと"""
     response = client.get("/api/system/version")
     assert response.status_code == 200
     data = response.json()
     assert "version" in data
-    assert data["version"] == "2.2.0"
+    assert data["version"] == "2.3.0"
+    assert data["version"] == settings.APP_VERSION
 
 
 def test_health_deep(client):
@@ -30,7 +31,7 @@ def test_health_deep(client):
     data = response.json()
     assert data["status"] == "ok"
     assert data["db"] == "ok"
-    assert data["version"] == "2.2.0"
+    assert data["version"] == "2.3.0"
 
 
 def test_internal_litestream_status_uses_generations_command(client, monkeypatch):

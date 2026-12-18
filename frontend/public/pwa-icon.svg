@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="bicycle-log icon">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#4f46e5" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <circle cx="156" cy="324" r="64" fill="none" stroke="#ffffff" stroke-width="24" />
+  <circle cx="356" cy="324" r="64" fill="none" stroke="#ffffff" stroke-width="24" />
+  <path d="M156 324 L236 204 L312 204 L356 324 M236 204 L268 324 L156 324" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

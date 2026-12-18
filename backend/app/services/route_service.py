@@ -1,31 +1,35 @@
 import logging
-from datetime import datetime
-from typing import Any, Dict, List, Optional, Set, Tuple, TypedDict
+import re
+from collections import Counter
+from typing import Any, Dict, List, Optional, Set, Tuple, cast
 
 from fastapi import HTTPException, status
-from sqlmodel import Session, col, select
+from sqlalchemy.orm import QueryableAttribute, selectinload
+from sqlmodel import Session, col, func, select
 
+from app.core.datetime_utils import utc_now_naive
 from app.models.activity import Activity
 from app.models.route import Route
 from app.schemas.route import RouteUpdate
+from app.services.elevation_service import elevation_model_to_response
 from app.services.polyline_utils import (
     calculate_fast_similarity,
     decode_polyline,
     resample_points,
 )
-
-
-class PrecomputedActivity(TypedDict):
-    pts: List[Tuple[float, float]]
-    min_lat: float
-    max_lat: float
-    min_lng: float
-    max_lng: float
-    distance: float
-    start_pt: Tuple[float, float]
-    end_pt: Tuple[float, float]
+from app.services.route_clustering import (
+    SIMILARITY_THRESHOLD,
+    ClusterInput,
+    PrecomputedPolyline,
+    cluster_activities_with_medoid,
+    is_default_route_name,
+    match_best_route,
+    precompute_polyline_meta,
+    select_medoid_id,
+)
 
 logger = logging.getLogger("app.services.route")
+
 
 def calculate_polyline_similarity(
     polyline1: str,
@@ -47,183 +51,253 @@ def calculate_polyline_similarity(
 
     pts1 = resample_points(raw1, sample_interval_m=150.0)
     pts2 = resample_points(raw2, sample_interval_m=150.0)
-    return calculate_fast_similarity(pts1, pts2, distance_threshold_m=distance_threshold_m, min_similarity=0.70)
-
-
-def detect_and_group_routes(session: Session) -> Dict[str, int]:
-    """
-    Optimized route detection using distance ratio pruning, bounding-box checks,
-    pre-resampled point caching, and early-termination similarity calculation.
-    """
-    activities = session.exec(
-        select(Activity).where(Activity.summary_polyline != None)  # noqa
-    ).all()
-
-    logger.info(f"[Route Detection] Starting optimized scan for {len(activities)} activities...")
-    if not activities:
-        return {"detected_routes": 0, "grouped_activities": 0}
-
-    # 1. Precompute metadata and resampled points
-    precomputed: Dict[int, PrecomputedActivity] = {}
-    for act in activities:
-        if act.id is None or not act.summary_polyline:
-            continue
-        raw_pts = decode_polyline(act.summary_polyline)
-        if not raw_pts:
-            continue
-        pts = resample_points(raw_pts, sample_interval_m=150.0)
-        lats = [p[0] for p in raw_pts]
-        lngs = [p[1] for p in raw_pts]
-        precomputed[act.id] = {
-            "pts": pts,
-            "min_lat": min(lats),
-            "max_lat": max(lats),
-            "min_lng": min(lngs),
-            "max_lng": max(lngs),
-            "distance": act.distance or 0.0,
-            "start_pt": raw_pts[0],
-            "end_pt": raw_pts[-1],
-        }
-
-    valid_acts = [act for act in activities if act.id in precomputed and len(precomputed[act.id]["pts"]) >= 3]
-    n = len(valid_acts)
-    adj: Dict[int, Set[int]] = {act.id: set() for act in valid_acts}
-
-    comparison_count = 0
-    match_count = 0
-    skipped_distance = 0
-    skipped_bbox = 0
-
-    # 2. Pairwise comparison with pruning
-    for i in range(n):
-        act_i = valid_acts[i]
-        meta_i = precomputed[act_i.id]
-        dist_i = meta_i["distance"]
-
-        for j in range(i + 1, n):
-            act_j = valid_acts[j]
-            meta_j = precomputed[act_j.id]
-            dist_j = meta_j["distance"]
-
-            # Pruning 1: Distance ratio check (> 30% difference cannot exceed 70% similarity)
-            if dist_i > 0 and dist_j > 0:
-                ratio = min(dist_i, dist_j) / max(dist_i, dist_j)
-                if ratio < 0.68:
-                    skipped_distance += 1
-                    continue
-
-            # Pruning 2: Bounding box overlap (~5km buffer)
-            if (meta_i["max_lat"] < meta_j["min_lat"] - 0.05 or
-                meta_i["min_lat"] > meta_j["max_lat"] + 0.05 or
-                meta_i["max_lng"] < meta_j["min_lng"] - 0.05 or
-                meta_i["min_lng"] > meta_j["max_lng"] + 0.05):
-                skipped_bbox += 1
-                continue
-
-            comparison_count += 1
-            sim = calculate_fast_similarity(
-                meta_i["pts"],
-                meta_j["pts"],
-                distance_threshold_m=150.0,
-                min_similarity=0.70
-            )
-
-            if sim > 0.70:
-                match_count += 1
-                adj[act_i.id].add(act_j.id)
-                adj[act_j.id].add(act_i.id)
-
-    logger.info(
-        f"[Route Detection] Pruning stats: Skipped by dist: {skipped_distance}, "
-        f"Skipped by bbox: {skipped_bbox}, Compared: {comparison_count}, Matches: {match_count}"
+    return calculate_fast_similarity(
+        pts1, pts2, distance_threshold_m=distance_threshold_m, min_similarity=SIMILARITY_THRESHOLD
     )
 
-    # 3. Graph clustering (connected components with >= 2 activities)
-    visited: Set[int] = set()
-    clusters: List[List[int]] = []
 
-    for act in valid_acts:
-        if act.id not in visited:
-            component = []
-            queue = [act.id]
-            visited.add(act.id)
-            while queue:
-                curr = queue.pop(0)
-                component.append(curr)
-                for neighbor in adj[curr]:
-                    if neighbor not in visited:
-                        visited.add(neighbor)
-                        queue.append(neighbor)
-            if len(component) >= 2:
-                clusters.append(component)
+def _next_route_number(existing_routes: List[Route]) -> int:
+    max_num = len(existing_routes)
+    for r in existing_routes:
+        m = re.match(r"^定番ルート #(\d+)$", (r.name or "").strip())
+        if m:
+            max_num = max(max_num, int(m.group(1)))
+    return max_num + 1
 
-    logger.info(f"[Route Detection] Found {len(clusters)} route clusters with >= 2 activities.")
 
-    act_map = {act.id: act for act in valid_acts}
-    grouped_activity_count = 0
-    created_route_count = 0
+def detect_and_group_routes(
+    session: Session,
+    scope: str = "incremental",
+    preserve_custom_names: bool = True,
+    preserve_manual_links: bool = True,
+    delete_orphans: bool = False,
+    dry_run: bool = False,
+) -> Dict[str, Any]:
+    """Detect and group recurring routes using Medoid-based clustering and guardrails."""
+    all_activities = list(
+        session.exec(
+            select(Activity)
+            .where(Activity.summary_polyline != None)  # noqa: E711
+            .order_by(col(Activity.start_date).desc())
+        ).all()
+    )
+    existing_routes = list(session.exec(select(Route).order_by(col(Route.id).asc())).all())
+    route_map = {r.id: r for r in existing_routes if r.id is not None}
 
-    for cluster in clusters:
-        cluster_acts = [act_map[aid] for aid in cluster]
-        existing_route_ids = set(act.route_id for act in cluster_acts if act.route_id is not None)
-        target_route: Optional[Route] = None
+    if not all_activities:
+        return {
+            "status": "success",
+            "dry_run": dry_run,
+            "detected_routes": 0,
+            "grouped_activities": 0,
+            "deleted_orphans": 0,
+        }
 
-        if existing_route_ids:
-            first_route_id = list(existing_route_ids)[0]
-            target_route = session.get(Route, first_route_id)
+    act_map = {act.id: act for act in all_activities if act.id is not None}
+    inputs_by_id: Dict[int, ClusterInput] = {}
+    for act in all_activities:
+        if act.id is None:
+            continue
+        meta = precompute_polyline_meta(act.summary_polyline, distance=act.distance or 0.0)
+        if meta is not None:
+            inputs_by_id[act.id] = ClusterInput(
+                activity_id=act.id,
+                start_date=act.start_date,
+                meta=meta,
+            )
 
-        if not target_route:
-            routes_count = len(session.exec(select(Route)).all())
-            route_name = f"定番ルート #{routes_count + 1}"
-            sorted_cluster = sorted(cluster_acts, key=lambda a: a.start_date, reverse=True)
-            target_route = Route(name=route_name, summary_polyline=sorted_cluster[0].summary_polyline)
-            session.add(target_route)
-            session.commit()
-            session.refresh(target_route)
-            created_route_count += 1
+    planned_links: Dict[int, Optional[int]] = {}
+    planned_new_routes: List[Tuple[str, str, List[int]]] = []
+    planned_route_updates: Dict[int, Tuple[Optional[str], Optional[str]]] = {}
+    next_num = _next_route_number(existing_routes)
 
-        for act in cluster_acts:
-            if act.route_id != target_route.id:
-                act.route_id = target_route.id
-                session.add(act)
-                grouped_activity_count += 1
+    use_full_recluster = scope == "full_rebuild" and not preserve_manual_links
+    if use_full_recluster:
+        clusters = cluster_activities_with_medoid(list(inputs_by_id.values()), SIMILARITY_THRESHOLD)
+        claimed_route_ids: Set[int] = set()
+        clustered_act_ids: Set[int] = set()
 
-    session.commit()
+        for cluster in clusters:
+            clustered_act_ids.update(cluster.member_ids)
+            medoid_poly = act_map[cluster.medoid_id].summary_polyline or ""
+            prev_rids = [
+                act_map[aid].route_id
+                for aid in cluster.member_ids
+                if act_map[aid].route_id is not None and act_map[aid].route_id in route_map
+            ]
+            reused_rid: Optional[int] = None
+            for cand_rid, _ in Counter(prev_rids).most_common():
+                if cand_rid is not None and cand_rid not in claimed_route_ids:
+                    reused_rid = cand_rid
+                    break
 
-    # Clean up single-activity or orphan routes
-    all_routes = session.exec(select(Route)).all()
-    for route in all_routes:
-        linked_acts = session.exec(select(Activity).where(Activity.route_id == route.id)).all()
-        if len(linked_acts) < 2:
-            for act in linked_acts:
-                act.route_id = None
-                session.add(act)
-            session.delete(route)
-    session.commit()
+            if reused_rid is not None:
+                claimed_route_ids.add(reused_rid)
+                existing_r = route_map[reused_rid]
+                new_name: Optional[str] = None
+                if not preserve_custom_names and not is_default_route_name(existing_r.name):
+                    new_name = f"定番ルート #{next_num}"
+                    next_num += 1
+                planned_route_updates[reused_rid] = (new_name, medoid_poly)
+                for aid in cluster.member_ids:
+                    if act_map[aid].route_id != reused_rid:
+                        planned_links[aid] = reused_rid
+            else:
+                r_name = f"定番ルート #{next_num}"
+                next_num += 1
+                planned_new_routes.append((r_name, medoid_poly, cluster.member_ids))
 
-    logger.info(f"[Route Detection] Finished: created {created_route_count} routes, updated {grouped_activity_count} activities.")
-    return {
-        "detected_routes": created_route_count,
-        "grouped_activities": grouped_activity_count
+        for aid, act in act_map.items():
+            if aid not in clustered_act_ids and act.route_id is not None:
+                planned_links[aid] = None
+    else:
+        route_protos: Dict[int, PrecomputedPolyline] = {}
+        for r in existing_routes:
+            if r.id is None:
+                continue
+            r_meta = precompute_polyline_meta(r.summary_polyline, distance=0.0)
+            if r_meta is not None:
+                route_protos[r.id] = r_meta
+
+        if scope == "full_rebuild" and not preserve_custom_names:
+            for r in existing_routes:
+                if r.id is not None and not is_default_route_name(r.name):
+                    planned_route_updates[r.id] = (f"定番ルート #{next_num}", None)
+                    next_num += 1
+
+        unmatched_inputs: List[ClusterInput] = []
+        for aid, c_input in inputs_by_id.items():
+            if act_map[aid].route_id is not None:
+                continue
+            matched_rid = match_best_route(c_input.meta, route_protos, SIMILARITY_THRESHOLD)
+            if matched_rid is not None:
+                planned_links[aid] = matched_rid
+            else:
+                unmatched_inputs.append(c_input)
+
+        for cluster in cluster_activities_with_medoid(unmatched_inputs, SIMILARITY_THRESHOLD):
+            medoid_poly = act_map[cluster.medoid_id].summary_polyline or ""
+            r_name = f"定番ルート #{next_num}"
+            next_num += 1
+            planned_new_routes.append((r_name, medoid_poly, cluster.member_ids))
+
+    all_db_acts = list(session.exec(select(Activity.id, Activity.route_id)).all())
+    final_route_counts: Dict[int, int] = {r.id: 0 for r in existing_routes if r.id is not None}
+    for aid, orig_rid in all_db_acts:
+        if aid is None:
+            continue
+        eff_rid = planned_links[aid] if aid in planned_links else orig_rid
+        if eff_rid is not None and eff_rid in final_route_counts:
+            final_route_counts[eff_rid] += 1
+
+    orphan_route_ids = (
+        [rid for rid, cnt in final_route_counts.items() if cnt < 2]
+        if delete_orphans
+        else []
+    )
+    grouped_count = sum(1 for rid in planned_links.values() if rid is not None) + sum(
+        len(mids) for _, _, mids in planned_new_routes
+    )
+    result = {
+        "status": "success",
+        "dry_run": dry_run,
+        "detected_routes": len(planned_new_routes),
+        "grouped_activities": grouped_count,
+        "deleted_orphans": len(orphan_route_ids),
     }
+    if dry_run:
+        return result
+
+    now = utc_now_naive()
+    for rid, (new_name, new_poly) in planned_route_updates.items():
+        route_obj = route_map[rid]
+        if new_name is not None:
+            route_obj.name = new_name
+        if new_poly is not None:
+            route_obj.summary_polyline = new_poly
+        route_obj.updated_at = now
+        session.add(route_obj)
+
+    for aid, target_rid in planned_links.items():
+        act_obj = act_map[aid]
+        act_obj.route_id = target_rid
+        session.add(act_obj)
+
+    for r_name, medoid_poly, member_ids in planned_new_routes:
+        new_route = Route(name=r_name, summary_polyline=medoid_poly)
+        session.add(new_route)
+        session.commit()
+        session.refresh(new_route)
+        for aid in member_ids:
+            act_obj = act_map[aid]
+            act_obj.route_id = new_route.id
+            session.add(act_obj)
+
+    if orphan_route_ids:
+        orphan_acts = session.exec(
+            select(Activity).where(col(Activity.route_id).in_(orphan_route_ids))
+        ).all()
+        for act_obj in orphan_acts:
+            act_obj.route_id = None
+            session.add(act_obj)
+        for rid in orphan_route_ids:
+            session.delete(route_map[rid])
+
+    session.commit()
+    return result
 
 
 def list_routes_data(session: Session) -> List[Dict[str, Any]]:
-    routes = session.exec(select(Route).order_by(col(Route.id).asc())).all()
-    result = []
-    for r in routes:
-        linked_activities = session.exec(
-            select(Activity).where(Activity.route_id == r.id).order_by(col(Activity.start_date).desc())
-        ).all()
-        result.append({
+    rows = session.exec(
+        select(Route, func.count(col(Activity.id)).label("activity_count"))
+        .outerjoin(Activity, col(Route.id) == col(Activity.route_id))
+        .group_by(col(Route.id))
+        .order_by(col(Route.id).asc())
+    ).all()
+    return [
+        {
             "id": r.id,
             "name": r.name,
             "summary_polyline": r.summary_polyline,
-            "activity_count": len(linked_activities),
+            "activity_count": int(cnt or 0),
             "created_at": r.created_at,
-            "updated_at": r.updated_at
-        })
-    return result
+            "updated_at": r.updated_at,
+        }
+        for r, cnt in rows
+    ]
+
+
+def _find_medoid_activity(
+    route: Route,
+    linked_activities: List[Activity],
+) -> Optional[Activity]:
+    if not linked_activities:
+        return None
+    if route.summary_polyline:
+        exact_matches = [a for a in linked_activities if a.summary_polyline == route.summary_polyline]
+        if exact_matches:
+            ok_exact = [a for a in exact_matches if a.elevation_profile and a.elevation_profile.status == "ok"]
+            return ok_exact[0] if ok_exact else exact_matches[0]
+
+    inputs: List[ClusterInput] = []
+    act_by_id: Dict[int, Activity] = {}
+    for a in linked_activities:
+        if a.id is None:
+            continue
+        meta = precompute_polyline_meta(a.summary_polyline, distance=a.distance or 0.0)
+        if meta is not None:
+            inputs.append(ClusterInput(activity_id=a.id, start_date=a.start_date, meta=meta))
+            act_by_id[a.id] = a
+    if not inputs:
+        return linked_activities[0]
+    if len(inputs) == 1:
+        return act_by_id[inputs[0].activity_id]
+    medoid_id = select_medoid_id(
+        [item.activity_id for item in inputs],
+        {item.activity_id: item for item in inputs},
+        {},
+    )
+    return act_by_id.get(medoid_id)
 
 
 def get_route_detail_data(session: Session, route_id: int) -> Dict[str, Any]:
@@ -231,12 +305,38 @@ def get_route_detail_data(session: Session, route_id: int) -> Dict[str, Any]:
     if not route:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Route not found")
 
-    linked_activities = session.exec(
-        select(Activity).where(Activity.route_id == route_id).order_by(col(Activity.start_date).desc())
-    ).all()
+    linked_activities = list(
+        session.exec(
+            select(Activity)
+            .options(
+                selectinload(cast(QueryableAttribute[Any], Activity.elevation_profile)),
+                selectinload(cast(QueryableAttribute[Any], Activity.weather)),
+            )
+            .where(Activity.route_id == route_id)
+            .order_by(col(Activity.start_date).desc())
+        ).all()
+    )
+
+    medoid_act = _find_medoid_activity(route, linked_activities)
+    rep_elevation = None
+    if medoid_act and medoid_act.elevation_profile and medoid_act.elevation_profile.status == "ok":
+        rep_elevation = elevation_model_to_response(medoid_act.elevation_profile)
+    else:
+        for a in linked_activities:
+            if a.elevation_profile and a.elevation_profile.status == "ok":
+                rep_elevation = elevation_model_to_response(a.elevation_profile)
+                break
 
     activities_list = []
     for a in linked_activities:
+        weather_summary = None
+        if a.weather is not None and a.weather.status == "ok":
+            weather_summary = {
+                "weather_code": a.weather.weather_code,
+                "weather_label": a.weather.weather_label,
+                "temp_max_c": a.weather.temp_max_c,
+                "temp_min_c": a.weather.temp_min_c,
+            }
         activities_list.append({
             "id": a.id,
             "name": a.name,
@@ -245,7 +345,8 @@ def get_route_detail_data(session: Session, route_id: int) -> Dict[str, Any]:
             "moving_time": a.moving_time,
             "total_elevation_gain": a.total_elevation_gain,
             "summary_polyline": a.summary_polyline,
-            "strava_url": f"https://www.strava.com/activities/{a.id}"
+            "strava_url": f"https://www.strava.com/activities/{a.id}",
+            "weather": weather_summary,
         })
 
     return {
@@ -253,9 +354,10 @@ def get_route_detail_data(session: Session, route_id: int) -> Dict[str, Any]:
         "name": route.name,
         "summary_polyline": route.summary_polyline,
         "activity_count": len(linked_activities),
+        "representative_elevation_profile": rep_elevation,
         "activities": activities_list,
         "created_at": route.created_at,
-        "updated_at": route.updated_at
+        "updated_at": route.updated_at,
     }
 
 
@@ -269,7 +371,7 @@ def update_route_data(session: Session, route_id: int, route_update: RouteUpdate
     if route_update.summary_polyline is not None:
         route.summary_polyline = route_update.summary_polyline
 
-    route.updated_at = datetime.now()
+    route.updated_at = utc_now_naive()
     session.add(route)
     session.commit()
     session.refresh(route)

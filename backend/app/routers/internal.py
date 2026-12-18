@@ -3,12 +3,15 @@ import logging
 import os
 import subprocess
 from datetime import datetime, timezone
+from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Query, status
+from sqlmodel import Session
 
 from app.core.config import settings
-from app.core.database import RESOLVED_DB_PATH
-from app.schemas.internal import LogLevelRequest
+from app.core.database import RESOLVED_DB_PATH, get_session
+from app.schemas.internal import LogLevelRequest, OrphanCleanupRequest, OrphanCleanupResponse
+from app.services.image_service import cleanup_orphan_images
 
 router = APIRouter(prefix="/api/internal", tags=["internal"])
 
@@ -71,3 +74,26 @@ def litestream_status():
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "error": str(e),
         }
+
+
+@router.post(
+    "/images/cleanup-orphans",
+    response_model=OrphanCleanupResponse,
+    dependencies=[Depends(verify_ai_token)],
+)
+def trigger_orphan_image_cleanup(
+    dry_run: Optional[bool] = Query(None),
+    min_age_hours: Optional[int] = Query(None, ge=0),
+    limit: Optional[int] = Query(None, ge=1, le=500),
+    payload: Optional[OrphanCleanupRequest] = Body(default=None),
+    session: Session = Depends(get_session),
+):
+    eff_dry_run = dry_run if dry_run is not None else (payload.dry_run if payload is not None else True)
+    eff_min_age = min_age_hours if min_age_hours is not None else (payload.min_age_hours if payload is not None else 24)
+    eff_limit = limit if limit is not None else (payload.limit if payload is not None else 100)
+    return cleanup_orphan_images(
+        session=session,
+        dry_run=eff_dry_run,
+        min_age_hours=eff_min_age,
+        limit=eff_limit,
+    )

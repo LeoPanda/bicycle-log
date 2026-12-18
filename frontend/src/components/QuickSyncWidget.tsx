@@ -1,157 +1,198 @@
-import React from 'react';
-import { RefreshCw, X, CheckCircle2, Navigation as RouteIcon, MapPin } from 'lucide-react';
-import { SyncPeriodOption } from '../hooks/useDashboard';
+import React, { useEffect, useId, useRef } from 'react';
+import { MapPin, Navigation as RouteIcon, RefreshCw, X } from 'lucide-react';
+import { useStravaSync } from '../hooks/useStravaSync';
+import { ConfirmDialog } from './ConfirmDialog';
+import { ErrorBanner } from './ErrorBanner';
+import { QuickSyncOptions } from './QuickSyncOptions';
+import { QuickSyncProgress } from './QuickSyncProgress';
 
 interface QuickSyncWidgetProps {
-  showSyncModal: boolean;
-  setShowSyncModal: (show: boolean) => void;
-  syncPeriod: SyncPeriodOption;
-  setSyncPeriod: (period: SyncPeriodOption) => void;
-  syncing: boolean;
-  detectingRoutes: boolean;
-  backfillingEndpoints: boolean;
-  syncResult: {
-    synced_activities: number;
-    detected_stops: number;
-    created_places: number;
-  } | null;
-  handleExecuteSync: () => void;
-  handleDetectRoutes: () => void;
-  handleBackfillEndpoints: () => void;
+  onSyncCompleted?: () => void | Promise<void>;
+  showSecondaryActions?: boolean;
+  detectingRoutes?: boolean;
+  backfillingEndpoints?: boolean;
+  onDetectRoutes?: () => void;
+  onBackfillEndpoints?: () => void;
 }
 
 export const QuickSyncWidget: React.FC<QuickSyncWidgetProps> = ({
-  showSyncModal,
-  setShowSyncModal,
-  syncPeriod,
-  setSyncPeriod,
-  syncing,
-  detectingRoutes,
-  backfillingEndpoints,
-  syncResult,
-  handleExecuteSync,
-  handleDetectRoutes,
-  handleBackfillEndpoints,
+  onSyncCompleted,
+  showSecondaryActions = true,
+  detectingRoutes = false,
+  backfillingEndpoints = false,
+  onDetectRoutes,
+  onBackfillEndpoints,
 }) => {
+  const sync = useStravaSync(onSyncCompleted);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pressedOutsideRef = useRef(false);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (sync.showSyncModal && !dialog.open) {
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    } else if (!sync.showSyncModal && dialog.open) {
+      if (typeof dialog.close === 'function') dialog.close();
+      else dialog.removeAttribute('open');
+    }
+  }, [sync.showSyncModal]);
+
+  const isOutside = (e: React.PointerEvent<HTMLDialogElement>, el: HTMLDialogElement) => {
+    const r = el.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
         <button
-          onClick={() => setShowSyncModal(true)}
-          className="flex items-center gap-2 px-4 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
+          type="button"
+          onClick={sync.openSyncModal}
+          className="min-h-[44px] flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white rounded-xl text-xs font-bold transition shadow-sm"
         >
-          <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
-          Stravaから同期
+          <RefreshCw className={`w-4 h-4 ${sync.isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+          <span>Stravaから同期</span>
         </button>
 
-        <button
-          onClick={handleDetectRoutes}
-          disabled={detectingRoutes}
-          className="flex items-center gap-2 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition border border-slate-200 dark:border-slate-700 disabled:opacity-50"
-        >
-          <RouteIcon className={`w-4 h-4 text-blue-500 ${detectingRoutes ? 'animate-spin' : ''}`} />
-          定番ルート検出
-        </button>
+        {showSecondaryActions && onDetectRoutes && (
+          <button
+            type="button"
+            onClick={onDetectRoutes}
+            disabled={detectingRoutes}
+            className="min-h-[44px] flex items-center gap-2 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl text-xs font-semibold transition border border-slate-200 dark:border-slate-700 disabled:opacity-50"
+          >
+            <RouteIcon
+              className={`w-4 h-4 text-sky-600 dark:text-sky-400 ${detectingRoutes ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span>定番ルート検出</span>
+          </button>
+        )}
 
-        <button
-          onClick={handleBackfillEndpoints}
-          disabled={backfillingEndpoints}
-          className="flex items-center gap-2 px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold transition border border-slate-200 dark:border-slate-700 disabled:opacity-50"
-        >
-          <MapPin className={`w-4 h-4 text-emerald-500 ${backfillingEndpoints ? 'animate-spin' : ''}`} />
-          発着点一括検出
-        </button>
+        {showSecondaryActions && onBackfillEndpoints && (
+          <button
+            type="button"
+            onClick={onBackfillEndpoints}
+            disabled={backfillingEndpoints}
+            className="min-h-[44px] flex items-center gap-2 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl text-xs font-semibold transition border border-slate-200 dark:border-slate-700 disabled:opacity-50"
+          >
+            <MapPin
+              className={`w-4 h-4 text-emerald-600 dark:text-emerald-400 ${backfillingEndpoints ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <span>発着点一括検出</span>
+          </button>
+        )}
       </div>
 
-      {/* Sync Modal */}
-      {showSyncModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 border border-slate-200 dark:border-slate-700">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
-              <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <RefreshCw className="w-4 h-4 text-orange-600" />
-                Stravaアクティビティ同期
-              </h3>
-              <button onClick={() => setShowSyncModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+      <dialog
+        ref={dialogRef}
+        aria-labelledby={titleId}
+        onCancel={(e) => {
+          e.preventDefault();
+          sync.closeSyncModal();
+        }}
+        onPointerDown={(e) => {
+          if (dialogRef.current) pressedOutsideRef.current = isOutside(e, dialogRef.current);
+        }}
+        onPointerUp={(e) => {
+          if (dialogRef.current && pressedOutsideRef.current && isOutside(e, dialogRef.current)) {
+            sync.closeSyncModal();
+          }
+          pressedOutsideRef.current = false;
+        }}
+        className="m-auto w-[calc(100%-2rem)] max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-6 text-slate-900 dark:text-slate-50 shadow-2xl space-y-4"
+      >
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
+          <h1 id={titleId} className="text-base font-bold text-slate-900 dark:text-slate-50 flex items-center gap-2">
+            <RefreshCw className={`w-4 h-4 text-orange-600 dark:text-orange-400 ${sync.isSyncing ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>Stravaアクティビティ同期</span>
+          </h1>
+          <button
+            type="button"
+            onClick={sync.closeSyncModal}
+            aria-label="閉じる"
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        </div>
+
+        {sync.syncError && <ErrorBanner title="同期エラー" message={sync.syncError} />}
+
+        {sync.jobStatus ? (
+          <QuickSyncProgress
+            jobStatus={sync.jobStatus}
+            isSyncing={sync.isSyncing}
+            onReset={sync.resetToIdle}
+            onClose={sync.closeSyncModal}
+          />
+        ) : (
+          <div className="space-y-4">
+            <QuickSyncOptions
+              syncMode={sync.syncMode}
+              setSyncMode={sync.setSyncMode}
+              afterDate={sync.afterDate}
+              setAfterDate={sync.setAfterDate}
+              beforeDate={sync.beforeDate}
+              setBeforeDate={sync.setBeforeDate}
+              maxActivities={sync.maxActivities}
+              setMaxActivities={sync.setMaxActivities}
+              skipExisting={sync.skipExisting}
+              setSkipExisting={sync.setSkipExisting}
+              detectStops={sync.detectStops}
+              setDetectStops={sync.setDetectStops}
+              detectEndpoints={sync.detectEndpoints}
+              setDetectEndpoints={sync.setDetectEndpoints}
+              fetchElevation={sync.fetchElevation}
+              setFetchElevation={sync.setFetchElevation}
+              fetchWeather={sync.fetchWeather}
+              setFetchWeather={sync.setFetchWeather}
+              matchRoutes={sync.matchRoutes}
+              setMatchRoutes={sync.setMatchRoutes}
+              showAdvanced={sync.showAdvanced}
+              setShowAdvanced={sync.setShowAdvanced}
+              disabled={sync.isSyncing}
+            />
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={sync.closeSyncModal}
+                className="flex-1 min-h-[44px] py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 rounded-xl text-xs font-bold transition"
+              >
+                キャンセル
+              </button>
+              <button
+                type="button"
+                onClick={sync.handleExecuteSync}
+                disabled={sync.isSyncing}
+                className="flex-1 min-h-[44px] py-2 bg-orange-600 hover:bg-orange-700 dark:bg-orange-600 dark:hover:bg-orange-500 text-white rounded-xl text-xs font-bold transition disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {sync.isSyncing && <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                <span>{sync.isSyncing ? '処理中...' : '同期を実行'}</span>
               </button>
             </div>
-
-            {syncResult ? (
-              <div className="space-y-4 py-2">
-                <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 rounded-xl flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 mt-0.5" />
-                  <div>
-                    <h4 className="font-bold text-sm text-emerald-900 dark:text-emerald-100">同期が完了しました</h4>
-                    <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-1">
-                      アクティビティ: {syncResult.synced_activities} 件<br />
-                      検出滞在スポット: {syncResult.detected_stops} 件
-                    </p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => setShowSyncModal(false)}
-                  className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold"
-                >
-                  閉じる
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <p className="text-xs text-slate-500">
-                  同期するアクティビティの取得範囲を選択してください。
-                </p>
-
-                <div className="space-y-2">
-                  {[
-                    { id: 'latest', label: '最新の差分のみ (最新アクティビティ以降)' },
-                    { id: '1m', label: '過去1ヶ月間' },
-                    { id: '3m', label: '過去3ヶ月間' },
-                    { id: '1y', label: '過去1年間' },
-                    { id: 'all', label: '全期間（全アクティビティ）' },
-                  ].map((opt) => (
-                    <label
-                      key={opt.id}
-                      className={`flex items-center gap-3 p-3 rounded-xl border text-xs font-semibold cursor-pointer transition ${
-                        syncPeriod === opt.id
-                          ? 'border-orange-500 bg-orange-50/50 dark:bg-orange-950/20 text-orange-900 dark:text-orange-200'
-                          : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="syncPeriod"
-                        value={opt.id}
-                        checked={syncPeriod === opt.id}
-                        onChange={() => setSyncPeriod(opt.id as SyncPeriodOption)}
-                        className="text-orange-600 focus:ring-orange-500"
-                      />
-                      {opt.label}
-                    </label>
-                  ))}
-                </div>
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    onClick={() => setShowSyncModal(false)}
-                    className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition"
-                  >
-                    キャンセル
-                  </button>
-                  <button
-                    onClick={handleExecuteSync}
-                    disabled={syncing}
-                    className="flex-1 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold transition disabled:opacity-50 flex items-center justify-center gap-2"
-                  >
-                    {syncing ? <RefreshCw className="w-4 h-4 animate-spin" /> : null}
-                    {syncing ? '同期中...' : '同期を実行'}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
-        </div>
-      )}
+        )}
+      </dialog>
+
+      <ConfirmDialog
+        isOpen={sync.dryRunConfirm !== null}
+        title="大量同期の事前見積り確認"
+        message={
+          sync.dryRunConfirm
+            ? `推定新規アクティビティ: ${sync.dryRunConfirm.preview.estimated_new_activities} 件\n推定 Strava API コール: ${sync.dryRunConfirm.preview.estimated_strava_requests} 回\n推定 Open-Meteo コール: ${sync.dryRunConfirm.preview.estimated_meteo_requests} 回\n\nこの内容で同期を実行しますか？`
+            : ''
+        }
+        confirmLabel="同期を開始"
+        isLoading={sync.isSyncing}
+        onConfirm={sync.confirmDryRunSync}
+        onCancel={sync.cancelDryRunSync}
+      />
     </>
   );
 };

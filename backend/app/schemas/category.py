@@ -1,7 +1,8 @@
-from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict
+
+from app.schemas.activity import JSTDatetime
 
 
 class PlaceCategoryBase(BaseModel):
@@ -23,5 +24,5 @@ class PlaceCategoryResponse(PlaceCategoryBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    created_at: datetime
-    updated_at: datetime
+    created_at: JSTDatetime
+    updated_at: JSTDatetime

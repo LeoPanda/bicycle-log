@@ -1,8 +1,8 @@
 substitutions:
-  _APP_VERSION: 'v2.2.0'
+  _APP_VERSION: 'v2.3.0'
 steps:
 - name: 'gcr.io/cloud-builders/docker'
-  args: ['build', '-f', 'Dockerfile.prod', '-t', 'asia-northeast1-docker.pkg.dev/leopandaaiplayground/bicycle-log-repo/app:latest', '-t', 'asia-northeast1-docker.pkg.dev/leopandaaiplayground/bicycle-log-repo/app:${_APP_VERSION}', '.']
+  args: ['build', '-f', 'Dockerfile.prod', '--build-arg', 'VITE_APP_VERSION=${_APP_VERSION}', '-t', 'asia-northeast1-docker.pkg.dev/leopandaaiplayground/bicycle-log-repo/app:latest', '-t', 'asia-northeast1-docker.pkg.dev/leopandaaiplayground/bicycle-log-repo/app:${_APP_VERSION}', '.']
 images:
 - 'asia-northeast1-docker.pkg.dev/leopandaaiplayground/bicycle-log-repo/app:latest'
 - 'asia-northeast1-docker.pkg.dev/leopandaaiplayground/bicycle-log-repo/app:${_APP_VERSION}'

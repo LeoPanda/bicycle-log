@@ -1,8 +1,9 @@
-from datetime import datetime
 from typing import Optional
 
 from pydantic import NaiveDatetime
 from sqlmodel import Field, SQLModel
+
+from app.core.datetime_utils import utc_now_naive
 
 
 class ActivityTag(SQLModel, table=True):
@@ -24,7 +25,7 @@ class Tag(TagBase, table=True):
     __tablename__ = "tags"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    created_at: NaiveDatetime = Field(default_factory=datetime.now)
+    created_at: NaiveDatetime = Field(default_factory=utc_now_naive)
 
 class TagCreate(TagBase):
     pass

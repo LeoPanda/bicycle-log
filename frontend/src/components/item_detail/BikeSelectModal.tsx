@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Bike, Loader2, X, Check } from 'lucide-react';
+import { Bike, Check, Loader2, X } from 'lucide-react';
+import { useToast } from '../../contexts/ToastContext';
 import { api } from '../../services/api';
 
 interface BikeSelectModalProps {
@@ -17,6 +18,7 @@ export const BikeSelectModal: React.FC<BikeSelectModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { showToast } = useToast();
   const [bikes, setBikes] = useState<any[]>([]);
   const [loadingBikes, setLoadingBikes] = useState(false);
   const [selectedBikeId, setSelectedBikeId] = useState<number | null>(currentBikeId);
@@ -28,9 +30,12 @@ export const BikeSelectModal: React.FC<BikeSelectModalProps> = ({
     setLoadingBikes(true);
     api.get<any[]>('/bikes')
       .then((res) => setBikes(res))
-      .catch((err) => console.error('Failed to load bikes:', err))
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : '自転車一覧の読み込みに失敗しました';
+        showToast(msg, 'error');
+      })
       .finally(() => setLoadingBikes(false));
-  }, [isOpen, currentBikeId]);
+  }, [isOpen, currentBikeId, showToast]);
 
   if (!isOpen) return null;
 
@@ -38,10 +43,12 @@ export const BikeSelectModal: React.FC<BikeSelectModalProps> = ({
     setSavingBike(true);
     try {
       await api.put(`/activities/${activityId}`, { bike_id: selectedBikeId });
+      showToast('使用自転車を変更しました', 'success');
       onSuccess();
       onClose();
-    } catch (err: any) {
-      alert(`使用自転車の変更に失敗しました: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '使用自転車の変更に失敗しました';
+      showToast(`使用自転車の変更に失敗しました: ${msg}`, 'error');
     } finally {
       setSavingBike(false);
     }

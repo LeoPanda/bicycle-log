@@ -62,41 +62,93 @@ def test_scenario_bike_not_found_error(client: TestClient):
 
 def test_scenario_strava_sync_flow(client: TestClient, monkeypatch):
     """
-    [REQ-F02] Strava 連携・アクティビティ自動同期機能 (正常系)
-    Strava 同期 API の呼び出しとレスポンス検証
+    [REQ-F02] [REQ-NF-V23-OPS-003] Strava 連携・アクティビティ自動同期機能 (正常系)
+    v2.3.0 非同期 Strava 同期 API (202 Accepted -> ジョブステータス completed) の検証
     """
     from app.routers import strava
+    from app.services import strava_service
 
-    def mock_sync(session, limit_months=None, all_time=False, before_timestamp=None):
-        return {"synced_activities": 1, "detected_stops": 2, "created_places": 1}
+    monkeypatch.setattr(strava, "has_strava_credentials", lambda session=None: True)
+    monkeypatch.setattr(strava_service, "has_strava_credentials", lambda session=None: True)
+    monkeypatch.setattr(strava_service, "get_strava_access_token", lambda *a, **kw: "mock-token")
+    monkeypatch.setattr(
+        strava_service,
+        "fetch_athlete_activities",
+        lambda *a, **kw: [
+            {
+                "id": 99001,
+                "sport_type": "Ride",
+                "name": "Scenario Morning Ride",
+                "start_date": "2026-08-23T00:30:00Z",
+                "distance": 15000.0,
+                "moving_time": 2400,
+                "elapsed_time": 2700,
+                "total_elevation_gain": 120.0,
+                "map": {},
+            }
+        ],
+    )
+    monkeypatch.setattr(strava_service, "fetch_strava_activity_detail", lambda *a, **kw: {"calories": 320})
+    monkeypatch.setattr(strava_service, "fetch_strava_streams", lambda *a, **kw: {})
 
-    monkeypatch.setattr(strava, "sync_strava_activities", mock_sync)
+    res = client.post(
+        "/api/strava/sync",
+        json={
+            "mode": "days",
+            "days": 7,
+            "detect_stops": False,
+            "detect_endpoints": False,
+            "fetch_elevation": False,
+            "fetch_weather": False,
+            "match_routes": False,
+        },
+    )
+    assert res.status_code == 202
+    queued = res.json()
+    assert queued["status"] == "queued"
+    job_id = queued["job_id"]
 
-    res = client.post("/api/strava/sync?limit_months=1")
-    assert res.status_code == 200
-    data = res.json()
-    assert data["synced_activities"] == 1
-    assert data["detected_stops"] == 2
+    job_res = client.get(f"/api/strava/sync/{job_id}")
+    assert job_res.status_code == 200
+    job_data = job_res.json()
+    assert job_data["status"] == "completed"
+    assert job_data["new_count"] == 1
+    assert job_data["processed_items"] == 1
 
 
 def test_scenario_strava_rate_limit_error(client: TestClient, monkeypatch):
     """
-    [REQ-F02] Strava 連携・アクティビティ自動同期機能 (異常系)
+    [REQ-F02] [REQ-NF-V23-OPS-003] Strava 連携・アクティビティ自動同期機能 (異常系)
     @test_type: negative
-    Strava API のレート制限 (HTTP 429) または認証エラー時のハンドリング
+    Strava API のレート制限 (HTTP 429 / paused_rate_limit) 時のハンドリング検証
     """
-    from fastapi import HTTPException
-
     from app.routers import strava
+    from app.services import strava_service, sync_job_service
+    from app.services.strava_client import StravaRateLimitError
 
-    def mock_sync_fail(*args, **kwargs):
-        raise HTTPException(status_code=429, detail="Strava rate limit exceeded")
+    def mock_fetch_rate_limit(*args, **kwargs):
+        raise StravaRateLimitError("Strava rate limit exceeded", retry_after=60)
 
-    monkeypatch.setattr(strava, "sync_strava_activities", mock_sync_fail)
+    monkeypatch.setattr(strava, "has_strava_credentials", lambda session=None: True)
+    monkeypatch.setattr(sync_job_service, "has_strava_credentials", lambda session=None: True)
+    monkeypatch.setattr(sync_job_service, "get_strava_access_token", lambda *a, **kw: "mock-token")
+    monkeypatch.setattr(sync_job_service, "fetch_athlete_activities", mock_fetch_rate_limit)
 
-    res = client.post("/api/strava/sync")
-    assert res.status_code == 429
-    assert "rate limit" in res.json()["detail"].lower()
+    dry_res = client.post("/api/strava/sync", json={"mode": "latest", "dry_run": True})
+    assert dry_res.status_code == 429
+    assert "rate limit" in dry_res.json()["detail"].lower()
+
+    monkeypatch.setattr(strava_service, "has_strava_credentials", lambda session=None: True)
+    monkeypatch.setattr(strava_service, "get_strava_access_token", lambda *a, **kw: "mock-token")
+    monkeypatch.setattr(strava_service, "fetch_athlete_activities", mock_fetch_rate_limit)
+
+    res = client.post("/api/strava/sync", json={"mode": "latest"})
+    assert res.status_code == 202
+    job_id = res.json()["job_id"]
+    job_res = client.get(f"/api/strava/sync/{job_id}")
+    assert job_res.status_code == 200
+    assert job_res.json()["status"] == "paused_rate_limit"
+    assert "rate limit" in (job_res.json()["error_message"] or "").lower()
 
 
 # --- [REQ-F03] 滞在スポット自動検知・手動記録機能 ---

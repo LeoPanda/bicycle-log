@@ -16,7 +16,10 @@ from app.core.logger import setup_logging
 from app.routers import (
     activities,
     analytics,
+    auth,
     bikes,
+    exclusion_zones,
+    images,
     internal,
     place_categories,
     places,
@@ -36,7 +39,10 @@ setup_logging()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_db()
+    if not settings.SKIP_LIFESPAN_MIGRATION:
+        init_db()
+    else:
+        logger.info("SKIP_LIFESPAN_MIGRATION is enabled; skipping Alembic migration in lifespan.")
     with Session(engine) as session:
         session.execute(text("SELECT 1"))
         seed_initial_categories(session)
@@ -55,7 +61,7 @@ app = FastAPI(
 # CORS Middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"] if settings.DEBUG else [],
+    allow_origins=settings.get_cors_allow_origins(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -66,9 +72,11 @@ app.add_exception_handler(Exception, generic_exception_handler)
 
 # Include Routers
 app.include_router(internal.router)
+app.include_router(auth.router)
 app.include_router(bikes.router)
 app.include_router(place_categories.router)
 app.include_router(places.router)
+app.include_router(exclusion_zones.router)
 app.include_router(activities.router)
 app.include_router(stay_logs.router)
 app.include_router(tags.router)
@@ -76,6 +84,7 @@ app.include_router(analytics.router)
 app.include_router(strava.router)
 app.include_router(routes.router)
 app.include_router(search.router)
+app.include_router(images.router)
 
 # Mount Uploads directory for images
 base_data_dir = os.path.dirname(RESOLVED_DB_PATH) if RESOLVED_DB_PATH else "./data"

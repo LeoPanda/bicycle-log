@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { Plus, Pencil, Trash2, X, Hotel, Coffee, Utensils, Store, Trees, Film, Landmark, Church, Train, ShoppingBag, Camera, Beer, Fuel, Mountain, MapPin } from 'lucide-react';
+import { Beer, Camera, Church, Coffee, Film, Fuel, Hotel, Landmark, MapPin, Mountain, Pencil, Plus, ShoppingBag, Store, Train, Trash2, Trees, Utensils, X } from 'lucide-react';
+import { useToast } from '../../contexts/ToastContext';
 import { api } from '../../services/api';
-import { PlaceCategory } from '../../types';
+import type { PlaceCategory } from '../../types';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 export const CATEGORY_ICONS = [
   { name: 'hotel', label: '宿泊施設', Icon: Hotel },
@@ -27,6 +29,7 @@ interface CategorySettingsTabProps {
 }
 
 export const CategorySettingsTab: React.FC<CategorySettingsTabProps> = ({ categories, onRefresh }) => {
+  const { showToast } = useToast();
   const [showModal, setShowModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState<PlaceCategory | null>(null);
   const [name, setName] = useState('');
@@ -34,6 +37,8 @@ export const CategorySettingsTab: React.FC<CategorySettingsTabProps> = ({ catego
   const [icon, setIcon] = useState('coffee');
   const [sortOrder, setSortOrder] = useState<number>(100);
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<PlaceCategory | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const openCreateModal = () => {
     setEditingCategory(null);
@@ -58,55 +63,55 @@ export const CategorySettingsTab: React.FC<CategorySettingsTabProps> = ({ catego
     setSaving(true);
     try {
       if (editingCategory) {
-        await api.put(`/place-categories/${editingCategory.id}`, {
-          name,
-          description,
-          icon,
-          sort_order: sortOrder,
-        });
+        await api.put(`/place-categories/${editingCategory.id}`, { name, description, icon, sort_order: sortOrder });
+        showToast('カテゴリを更新しました', 'success');
       } else {
-        await api.post('/place-categories', {
-          name,
-          description,
-          icon,
-          sort_order: sortOrder,
-        });
+        await api.post('/place-categories', { name, description, icon, sort_order: sortOrder });
+        showToast('カテゴリを登録しました', 'success');
       }
       setShowModal(false);
       onRefresh();
-    } catch (err: any) {
-      alert(`保存に失敗しました: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '保存に失敗しました';
+      showToast(`保存に失敗しました: ${msg}`, 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('このカテゴリを削除してもよろしいですか？')) return;
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await api.delete(`/place-categories/${id}`);
+      await api.delete(`/place-categories/${deleteTarget.id}`);
+      showToast(`カテゴリ「${deleteTarget.name}」を削除しました`, 'success');
+      setDeleteTarget(null);
       onRefresh();
-    } catch (err: any) {
-      alert(`削除に失敗しました: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '削除に失敗しました';
+      showToast(`削除に失敗しました: ${msg}`, 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h3 className="text-base font-bold text-slate-800 dark:text-slate-200">スポットカテゴリ一覧</h3>
+        <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">スポットカテゴリ一覧</h2>
         <button
+          type="button"
           onClick={openCreateModal}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition shadow-sm"
+          className="min-h-[40px] flex items-center gap-1.5 px-3.5 py-2 bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 rounded-xl text-xs font-bold transition shadow-sm"
         >
-          <Plus className="w-4 h-4" />
-          新規カテゴリ登録
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          <span>新規カテゴリ登録</span>
         </button>
       </div>
 
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm">
-        <table className="w-full text-left text-sm text-slate-600 dark:text-slate-300">
-          <thead className="bg-slate-50 dark:bg-slate-900/50 text-xs font-semibold text-slate-500 uppercase border-b border-slate-200 dark:border-slate-700">
+        <table className="w-full text-left text-sm text-slate-700 dark:text-slate-200">
+          <thead className="bg-slate-50 dark:bg-slate-900/50 text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase border-b border-slate-200 dark:border-slate-700">
             <tr>
               <th className="px-6 py-4">順序</th>
               <th className="px-6 py-4">カテゴリ名</th>
@@ -119,27 +124,31 @@ export const CategorySettingsTab: React.FC<CategorySettingsTabProps> = ({ catego
               const matchedIcon = CATEGORY_ICONS.find((i) => i.name === c.icon) || CATEGORY_ICONS[14];
               const IconComp = matchedIcon.Icon;
               return (
-                <tr key={c.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition">
-                  <td className="px-6 py-4 font-mono font-bold text-slate-400 text-xs">{c.sort_order}</td>
-                  <td className="px-6 py-4 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-                    <span className="p-1.5 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
-                      <IconComp className="w-4 h-4" />
+                <tr key={c.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+                  <td className="px-6 py-4 font-mono font-bold text-slate-500 dark:text-slate-400 text-xs">{c.sort_order}</td>
+                  <td className="px-6 py-4 font-semibold text-slate-900 dark:text-slate-50 flex items-center gap-2">
+                    <span className="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400">
+                      <IconComp className="w-4 h-4" aria-hidden="true" />
                     </span>
-                    {c.name}
+                    <span>{c.name}</span>
                   </td>
-                  <td className="px-6 py-4 text-xs text-slate-500">{c.description || '-'}</td>
+                  <td className="px-6 py-4 text-xs text-slate-600 dark:text-slate-400">{c.description || '-'}</td>
                   <td className="px-6 py-4 text-right space-x-2">
                     <button
+                      type="button"
                       onClick={() => openEditModal(c)}
-                      className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
+                      aria-label={`${c.name} を編集`}
+                      className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
                     >
-                      <Pencil className="w-3.5 h-3.5" />
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                     <button
-                      onClick={() => handleDelete(c.id)}
-                      className="p-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30"
+                      type="button"
+                      onClick={() => setDeleteTarget(c)}
+                      aria-label={`${c.name} を削除`}
+                      className="p-2 rounded-lg border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </td>
                 </tr>
@@ -152,79 +161,50 @@ export const CategorySettingsTab: React.FC<CategorySettingsTabProps> = ({ catego
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
           <form onSubmit={handleSave} className="bg-white dark:bg-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 border border-slate-200 dark:border-slate-700 shadow-2xl">
-            <div className="flex justify-between items-center pb-2 border-b border-slate-100 dark:border-slate-700">
-              <h4 className="font-bold text-slate-900 dark:text-white">
+            <div className="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-700">
+              <h3 className="font-bold text-slate-900 dark:text-slate-50">
                 {editingCategory ? 'カテゴリの編集' : '新規カテゴリ登録'}
-              </h4>
-              <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+              </h3>
+              <button type="button" onClick={() => setShowModal(false)} aria-label="閉じる" className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
-
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">カテゴリ名 *</label>
-              <input
-                type="text"
-                required
-                placeholder="例: カフェ"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
-              />
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">カテゴリ名 *</label>
+              <input type="text" required placeholder="例: カフェ" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-slate-50" />
             </div>
-
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">アイコン</label>
-              <select
-                value={icon}
-                onChange={(e) => setIcon(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
-              >
-                {CATEGORY_ICONS.map((i) => (
-                  <option key={i.name} value={i.name}>{i.label} ({i.name})</option>
-                ))}
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">アイコン</label>
+              <select value={icon} onChange={(e) => setIcon(e.target.value)} className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-slate-50">
+                {CATEGORY_ICONS.map((i) => <option key={i.name} value={i.name}>{i.label} ({i.name})</option>)}
               </select>
             </div>
-
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">表示優先順位 (小さい順)</label>
-              <input
-                type="number"
-                value={sortOrder}
-                onChange={(e) => setSortOrder(parseInt(e.target.value, 10) || 100)}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
-              />
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">表示優先順位 (小さい順)</label>
+              <input type="number" value={sortOrder} onChange={(e) => setSortOrder(parseInt(e.target.value, 10) || 100)} className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-slate-50" />
             </div>
-
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">説明</label>
-              <textarea
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={2}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
-              />
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">説明</label>
+              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-xl text-sm text-slate-900 dark:text-slate-50" />
             </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold"
-              >
-                キャンセル
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold disabled:opacity-50"
-              >
-                {saving ? '保存中...' : '保存'}
-              </button>
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+              <button type="button" onClick={() => setShowModal(false)} className="px-4 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 rounded-xl text-xs font-bold">キャンセル</button>
+              <button type="submit" disabled={saving} className="px-4 py-2 bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 rounded-xl text-xs font-bold disabled:opacity-50">{saving ? '保存中...' : '保存'}</button>
             </div>
           </form>
         </div>
       )}
+
+      <ConfirmDialog
+        isOpen={deleteTarget !== null}
+        title="カテゴリの削除"
+        message={`カテゴリ「${deleteTarget?.name ?? ''}」を削除してもよろしいですか？`}
+        confirmLabel="削除する"
+        variant="danger"
+        isLoading={deleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => { if (!deleting) setDeleteTarget(null); }}
+      />
     </div>
   );
 };

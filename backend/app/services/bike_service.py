@@ -1,9 +1,9 @@
-from datetime import datetime
 from typing import List
 
 from fastapi import HTTPException, status
 from sqlmodel import Session, col, select
 
+from app.core.datetime_utils import to_utc_naive, utc_now_naive
 from app.models.activity import Activity
 from app.models.bike import Bike
 from app.schemas.bike import BikeCreate, BikeUpdate
@@ -23,7 +23,10 @@ def create_bike(session: Session, bike_in: BikeCreate) -> Bike:
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Bike code already exists")
 
-    bike = Bike.model_validate(bike_in)
+    bike_data = bike_in.model_dump()
+    if bike_data.get("registered_at") is not None:
+        bike_data["registered_at"] = to_utc_naive(bike_data["registered_at"])
+    bike = Bike.model_validate(bike_data)
     session.add(bike)
     session.commit()
     session.refresh(bike)
@@ -32,9 +35,11 @@ def create_bike(session: Session, bike_in: BikeCreate) -> Bike:
 def update_bike(session: Session, bike_id: int, bike_in: BikeUpdate) -> Bike:
     bike = get_bike(session, bike_id)
     bike_data = bike_in.model_dump(exclude_unset=True)
+    if bike_data.get("registered_at") is not None:
+        bike_data["registered_at"] = to_utc_naive(bike_data["registered_at"])
     for key, value in bike_data.items():
         setattr(bike, key, value)
-    bike.updated_at = datetime.now()
+    bike.updated_at = utc_now_naive()
 
     session.add(bike)
     session.commit()

@@ -1,5 +1,5 @@
 import logging
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import Header, HTTPException, status
 from google.auth.transport import requests
@@ -10,9 +10,12 @@ from app.core.config import settings
 
 logger = logging.getLogger("app.core.auth")
 
+
 class AuthenticatedUser(BaseModel):
     user_id: str
     email: str
+    auth_mode: Literal["iap", "local_bypass"] = "iap"
+
 
 def get_current_user(
     x_goog_iap_jwt_assertion: Optional[str] = Header(None, alias="X-Goog-IAP-JWT-Assertion")
@@ -20,18 +23,20 @@ def get_current_user(
     """
     Validates Google Cloud IAP JWT assertion header.
     Allows local development bypass if DEBUG=True and ALLOW_LOCAL_AUTH_BYPASS=True.
-    In production, enforces strict signature and audience verification.
+    In production, enforces strict signature and audience verification and hides
+    internal verification exception details from clients.
     """
     if settings.DEBUG and settings.ALLOW_LOCAL_AUTH_BYPASS:
         return AuthenticatedUser(
             user_id="local-dev-user-001",
-            email="dev@example.com"
+            email="dev@example.com",
+            auth_mode="local_bypass",
         )
 
     if not x_goog_iap_jwt_assertion:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing required IAP JWT assertion header."
+            detail="Missing required IAP JWT assertion header.",
         )
 
     try:
@@ -42,19 +47,38 @@ def get_current_user(
             certs_url="https://www.gstatic.com/iap/verify/public_key-jwk",
         )
         if payload.get("iss") != "https://cloud.google.com/iap":
+            logger.warning(
+                "IAP JWT issuer verification failed",
+                extra={"context": {"issuer": payload.get("iss")}},
+            )
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid IAP JWT issuer.",
             )
         return AuthenticatedUser(
             user_id=payload.get("sub", ""),
-            email=payload.get("email", "")
+            email=payload.get("email", ""),
+            auth_mode="iap",
         )
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"IAP JWT verification failed: {e}")
+        logger.error(
+            "IAP JWT verification failed",
+            exc_info=e,
+            extra={
+                "context": {
+                    "error_type": type(e).__name__,
+                    "error_detail": str(e),
+                }
+            },
+        )
+        detail = (
+            "Invalid IAP JWT assertion."
+            if not settings.DEBUG
+            else f"Invalid IAP JWT assertion: {str(e)}"
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Invalid IAP JWT assertion: {str(e)}"
+            detail=detail,
         )

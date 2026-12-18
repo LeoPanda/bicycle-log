@@ -4,8 +4,16 @@ WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ ./
+ARG VITE_APP_VERSION="2.3.0"
+ARG VITE_MAP_TILE_URL="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+ARG VITE_MAP_TILE_ATTRIBUTION="&copy; OpenStreetMap contributors"
+ARG VITE_MAP_TILE_MAX_ZOOM="19"
 ENV VITE_API_URL="" \
-    VITE_ENABLE_MOCK="false"
+    VITE_ENABLE_MOCK="false" \
+    VITE_APP_VERSION="${VITE_APP_VERSION}" \
+    VITE_MAP_TILE_URL="${VITE_MAP_TILE_URL}" \
+    VITE_MAP_TILE_ATTRIBUTION="${VITE_MAP_TILE_ATTRIBUTION}" \
+    VITE_MAP_TILE_MAX_ZOOM="${VITE_MAP_TILE_MAX_ZOOM}"
 RUN npm run build
 
 # --- Stage 2: Litestream Downloader ---
@@ -13,12 +21,16 @@ FROM litestream/litestream:0.3.13 AS litestream
 
 # --- Stage 3: Integrated Production Image (Frontend + Backend + Litestream) ---
 FROM python:3.11-slim
+# Runtime secrets (INTERNAL_AI_TOKEN, IAP_AUDIENCE, STRAVA_*, GOOGLE_PLACES_API_KEY, TOKEN_ENCRYPTION_KEY) must be injected via Cloud Run env/Secret Manager.
 ENV TZ=Asia/Tokyo \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     ENV=production \
     DEBUG=false \
-    ALLOW_LOCAL_AUTH_BYPASS=false
+    ALLOW_LOCAL_AUTH_BYPASS=false \
+    APP_VERSION=2.3.0 \
+    STRAVA_OAUTH_REDIRECT_URI="" \
+    TOKEN_ENCRYPTION_KEY=""
 
 WORKDIR /app
 

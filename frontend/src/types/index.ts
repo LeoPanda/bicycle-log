@@ -1,3 +1,40 @@
+import type { components } from './api.generated';
+
+export type AuthMeResponse = components['schemas']['AuthMeResponse'];
+export type ElevationPoint = components['schemas']['ElevationPoint'];
+export type ElevationProfileResponse = components['schemas']['ElevationProfileResponse'];
+export type ActivityWeatherResponse = components['schemas']['ActivityWeatherResponse'];
+export type ActivityTagItem = components['schemas']['ActivityTagItem'];
+export type ActivityDetailResponse = components['schemas']['ActivityDetailResponse'];
+export type RouteWeatherSummary = components['schemas']['RouteWeatherSummary'];
+export type RouteDetailResponse = components['schemas']['RouteDetailResponse'];
+export type StravaSyncRequest = components['schemas']['StravaSyncRequest'];
+export type StravaSyncQueuedResponse = components['schemas']['StravaSyncQueuedResponse'];
+export type StravaSyncDryRunResponse = components['schemas']['StravaSyncDryRunResponse'];
+export type SyncJobResponse = components['schemas']['SyncJobResponse'];
+export type BackfillEnrichmentRequest = components['schemas']['BackfillEnrichmentRequest'];
+export type BackfillEnrichmentResponse = components['schemas']['BackfillEnrichmentResponse'];
+export type BackfillEndpointsRequest = components['schemas']['BackfillEndpointsRequest'];
+export type BackfillEndpointsResponse = components['schemas']['BackfillEndpointsResponse'];
+export type OAuthAuthorizeResponse = components['schemas']['OAuthAuthorizeResponse'];
+export type OAuthStatusResponse = components['schemas']['OAuthStatusResponse'];
+export type ApplyExclusionRadiusRequest = components['schemas']['ApplyExclusionRadiusRequest'];
+export type ApplyExclusionRadiusResponse = components['schemas']['ApplyExclusionRadiusResponse'];
+export type ExclusionPreviewPlace = components['schemas']['ExclusionPreviewPlace'];
+export type ExclusionZoneResponse = components['schemas']['ExclusionZoneResponse'];
+export type ExclusionZoneCreate = components['schemas']['ExclusionZoneCreate'];
+export type ExclusionZoneUpdate = components['schemas']['ExclusionZoneUpdate'];
+export type ExclusionZoneDeleteResponse = components['schemas']['ExclusionZoneDeleteResponse'];
+export type ApplyExclusionZonesRequest = components['schemas']['ApplyExclusionZonesRequest'];
+export type ApplyExclusionZonesResponse = components['schemas']['ApplyExclusionZonesResponse'];
+export type ExclusionZoneApplyPreviewItem = components['schemas']['ExclusionZoneApplyPreviewItem'];
+export type PlaceListItem = components['schemas']['PlaceListItem'];
+export type PlaceListResponse = components['schemas']['PlaceListResponse'];
+export type RouteDetectRequest = components['schemas']['RouteDetectRequest'];
+export type RouteDetectResponse = components['schemas']['RouteDetectResponse'];
+export type NearbyPlaceItem = components['schemas']['NearbyPlaceItem'];
+export type HeatmapResponse = components['schemas']['HeatmapResponse'];
+
 export interface Bike {
   id: number;
   bike_code: string;
@@ -31,6 +68,8 @@ export interface Place {
   longitude: number;
   comment?: string;
   visit_count?: number;
+  exclude_from_analytics?: boolean;
+  exclusion_locked?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -40,6 +79,7 @@ export interface RouteMaster {
   name: string;
   summary_polyline?: string;
   activity_count: number;
+  representative_elevation_profile?: ElevationProfileResponse | null;
   activities?: Array<{
     id: number;
     name: string;
@@ -49,6 +89,7 @@ export interface RouteMaster {
     total_elevation_gain?: number;
     summary_polyline?: string;
     strava_url?: string;
+    weather?: RouteWeatherSummary | null;
   }>;
   created_at: string;
   updated_at: string;
@@ -68,6 +109,9 @@ export interface Activity {
   calories?: number;
   summary_polyline?: string;
   stay_count?: number;
+  tags?: ActivityTagItem[];
+  elevation_profile?: ElevationProfileResponse | null;
+  weather?: ActivityWeatherResponse | null;
   created_at: string;
   updated_at: string;
 }
@@ -96,6 +140,7 @@ export interface StayLog {
   stay_duration_seconds: number;
   stay_latitude: number;
   stay_longitude: number;
+  stay_type?: 'stop' | 'start' | 'end' | string;
   notes?: string;
   images?: StayLogImage[];
   place?: Place;

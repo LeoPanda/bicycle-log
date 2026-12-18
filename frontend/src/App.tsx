@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { ToastProvider } from './contexts/ToastContext';
 import { Header } from './components/Header';
 import { DashboardPage } from './pages/DashboardPage';
 import { ItemsPage } from './pages/ItemsPage';
@@ -37,26 +38,29 @@ export const App: React.FC = () => {
   }, [theme]);
 
   return (
-    <BrowserRouter>
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col font-sans">
-        <Header theme={theme} setTheme={setTheme} />
-        
-        <main className="flex-1 max-w-[1800px] w-full mx-auto px-4 sm:px-6 py-8">
-          <Routes>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/items" element={<ItemsPage />} />
-            <Route path="/items/:id" element={<ItemDetailPage />} />
-            <Route path="/master" element={<MasterPage />} />
-            <Route path="/analytics" element={<AnalyticsPage />} />
-          </Routes>
-        </main>
+    <ToastProvider>
+      <BrowserRouter>
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col font-sans">
+          <Header theme={theme} setTheme={setTheme} />
 
-        <footer className="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-400">
-          <div className="max-w-[1800px] mx-auto px-4">
-            bicycle-log &copy; {new Date().getFullYear()} — Strava Activity & Stop Detection Manager
-          </div>
-        </footer>
-      </div>
-    </BrowserRouter>
+          <main className="flex-1 max-w-[1800px] w-full mx-auto px-4 sm:px-6 py-8">
+            <Routes>
+              <Route path="/" element={<DashboardPage />} />
+              <Route path="/items" element={<ItemsPage />} />
+              <Route path="/items/:id" element={<ItemDetailPage />} />
+              <Route path="/master" element={<MasterPage />} />
+              <Route path="/settings" element={<MasterPage />} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
+            </Routes>
+          </main>
+
+          <footer className="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div className="max-w-[1800px] mx-auto px-4">
+              bicycle-log &copy; {new Date().getFullYear()} — Strava Activity & Stop Detection Manager
+            </div>
+          </footer>
+        </div>
+      </BrowserRouter>
+    </ToastProvider>
   );
 };

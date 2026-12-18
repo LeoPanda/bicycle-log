@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowLeft, MapPin, ExternalLink, Pencil, Trash2, Check, X, Loader2 } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink, Loader2, MapPin, Pencil, Trash2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useToast } from '../../contexts/ToastContext';
 import { api } from '../../services/api';
+import { ConfirmDialog } from '../ConfirmDialog';
 import { ActivityStatsGrid } from './ActivityStatsGrid';
 import { PlaceCommentBox } from './PlaceCommentBox';
 
@@ -23,6 +25,7 @@ export const ItemDetailHeader: React.FC<ItemDetailHeaderProps> = ({
   onOpenPlaceModal,
 }) => {
   const navigate = useNavigate();
+  const { showToast } = useToast();
 
   // Name Edit
   const [isEditingName, setIsEditingName] = useState(false);
@@ -30,6 +33,7 @@ export const ItemDetailHeader: React.FC<ItemDetailHeaderProps> = ({
   const [savingName, setSavingName] = useState(false);
 
   // Deleting
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deletingActivity, setDeletingActivity] = useState(false);
 
   const handleSaveName = async () => {
@@ -42,23 +46,27 @@ export const ItemDetailHeader: React.FC<ItemDetailHeaderProps> = ({
         await api.put(`/places/${item.id}`, { name: editingName.trim() });
       }
       setIsEditingName(false);
+      showToast('名称を更新しました', 'success');
       onRefresh();
-    } catch (err: any) {
-      alert(`名称の変更に失敗しました: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '名称の変更に失敗しました';
+      showToast(`名称の変更に失敗しました: ${msg}`, 'error');
     } finally {
       setSavingName(false);
     }
   };
 
-  const handleDeleteActivity = async () => {
+  const handleConfirmDeleteActivity = async () => {
     if (!item || itemType !== 'activity') return;
-    if (!confirm('このアクティビティを削除しますか？\n紐づく滞在記録、滞在写真、タグ情報もすべて削除されます。')) return;
     setDeletingActivity(true);
     try {
       await api.delete(`/activities/${item.id}`);
+      showToast('アクティビティを削除しました', 'success');
+      setConfirmDeleteOpen(false);
       navigate('/items', { replace: true });
-    } catch (err: any) {
-      alert(`削除に失敗しました: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '削除に失敗しました';
+      showToast(`削除に失敗しました: ${msg}`, 'error');
       setDeletingActivity(false);
     }
   };
@@ -184,7 +192,7 @@ export const ItemDetailHeader: React.FC<ItemDetailHeaderProps> = ({
               </a>
               <button
                 type="button"
-                onClick={handleDeleteActivity}
+                onClick={() => setConfirmDeleteOpen(true)}
                 disabled={deletingActivity}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-medium text-sm rounded-xl transition shadow-sm disabled:opacity-50 cursor-pointer"
                 title="アクティビティを削除"
@@ -200,6 +208,19 @@ export const ItemDetailHeader: React.FC<ItemDetailHeaderProps> = ({
           <ActivityStatsGrid item={item} onOpenBikeModal={onOpenBikeModal} />
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmDeleteOpen}
+        title="アクティビティの削除"
+        message={'このアクティビティを削除しますか？\n紐づく滞在記録、滞在写真、タグ情報もすべて削除されます。'}
+        confirmLabel="削除する"
+        variant="danger"
+        isLoading={deletingActivity}
+        onConfirm={handleConfirmDeleteActivity}
+        onCancel={() => {
+          if (!deletingActivity) setConfirmDeleteOpen(false);
+        }}
+      />
     </div>
   );
 };

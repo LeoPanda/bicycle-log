@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Image as ImageIcon, X, Pencil, Check, Loader2, Trash2 } from 'lucide-react';
+import { Check, Image as ImageIcon, Loader2, Pencil, Trash2, X } from 'lucide-react';
+import { useToast } from '../../contexts/ToastContext';
 import { api } from '../../services/api';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 interface PhotoViewModalProps {
   image: any;
@@ -13,9 +15,12 @@ export const PhotoViewModal: React.FC<PhotoViewModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { showToast } = useToast();
   const [isEditingPhotoComment, setIsEditingPhotoComment] = useState(false);
   const [editingPhotoComment, setEditingPhotoComment] = useState('');
   const [savingPhotoComment, setSavingPhotoComment] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingPhoto, setDeletingPhoto] = useState(false);
   const [currentImage, setCurrentImage] = useState(image);
 
   if (!currentImage) return null;
@@ -26,22 +31,29 @@ export const PhotoViewModal: React.FC<PhotoViewModalProps> = ({
       const updatedImg = await api.updateImageComment(currentImage.id, editingPhotoComment.trim());
       setCurrentImage({ ...currentImage, comment: updatedImg.comment });
       setIsEditingPhotoComment(false);
+      showToast('コメントを更新しました', 'success');
       onSuccess();
-    } catch (err: any) {
-      alert(`コメントの変更に失敗しました: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'コメントの変更に失敗しました';
+      showToast(`コメントの変更に失敗しました: ${msg}`, 'error');
     } finally {
       setSavingPhotoComment(false);
     }
   };
 
-  const handleDeleteImage = async (imageId: number) => {
-    if (!confirm('この画像を削除しますか？')) return;
+  const handleConfirmDeleteImage = async () => {
+    setDeletingPhoto(true);
     try {
-      await api.delete(`/stay-logs/images/${imageId}`);
+      await api.delete(`/stay-logs/images/${currentImage.id}`);
+      showToast('写真を削除しました', 'success');
+      setConfirmDeleteOpen(false);
       onSuccess();
       onClose();
-    } catch (err: any) {
-      alert(`Delete failed: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : '写真の削除に失敗しました';
+      showToast(`削除に失敗しました: ${msg}`, 'error');
+    } finally {
+      setDeletingPhoto(false);
     }
   };
 
@@ -138,7 +150,7 @@ export const PhotoViewModal: React.FC<PhotoViewModalProps> = ({
         <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700">
           <button
             type="button"
-            onClick={() => handleDeleteImage(currentImage.id)}
+            onClick={() => setConfirmDeleteOpen(true)}
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl transition shadow-sm cursor-pointer"
           >
             <Trash2 className="w-4 h-4" /> この写真を削除
@@ -156,6 +168,19 @@ export const PhotoViewModal: React.FC<PhotoViewModalProps> = ({
           </button>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmDeleteOpen}
+        title="写真の削除"
+        message="この画像を削除してもよろしいですか？"
+        confirmLabel="削除する"
+        variant="danger"
+        isLoading={deletingPhoto}
+        onConfirm={handleConfirmDeleteImage}
+        onCancel={() => {
+          if (!deletingPhoto) setConfirmDeleteOpen(false);
+        }}
+      />
     </div>
   );
 };

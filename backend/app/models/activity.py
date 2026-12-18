@@ -1,13 +1,16 @@
-from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
 from pydantic import NaiveDatetime
 from sqlmodel import Field, Relationship, SQLModel
 
+from app.core.datetime_utils import utc_now_naive
+
 if TYPE_CHECKING:
     from app.models.bike import Bike
+    from app.models.elevation_profile import ActivityElevationProfile
     from app.models.route import Route
     from app.models.stay_log import StayLog
+    from app.models.weather import ActivityWeather
 
 
 class ActivityBase(SQLModel):
@@ -26,12 +29,20 @@ class Activity(ActivityBase, table=True):
     __tablename__ = "activities"
 
     id: int = Field(primary_key=True)  # Strava Activity ID
-    created_at: NaiveDatetime = Field(default_factory=datetime.now)
-    updated_at: NaiveDatetime = Field(default_factory=datetime.now)
+    created_at: NaiveDatetime = Field(default_factory=utc_now_naive)
+    updated_at: NaiveDatetime = Field(default_factory=utc_now_naive)
 
     bike: Optional["Bike"] = Relationship(back_populates="activities")
     route: Optional["Route"] = Relationship(back_populates="activities")
     stay_logs: List["StayLog"] = Relationship(back_populates="activity")
+    elevation_profile: Optional["ActivityElevationProfile"] = Relationship(
+        back_populates="activity",
+        sa_relationship_kwargs={"uselist": False, "cascade": "all, delete-orphan"},
+    )
+    weather: Optional["ActivityWeather"] = Relationship(
+        back_populates="activity",
+        sa_relationship_kwargs={"uselist": False, "cascade": "all, delete-orphan"},
+    )
 
 class ActivityCreate(ActivityBase):
     id: int

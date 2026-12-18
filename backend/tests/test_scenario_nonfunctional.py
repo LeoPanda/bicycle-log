@@ -148,12 +148,12 @@ def test_nonfunctional_type_sync_schema_mismatch_error(client: TestClient):
 
 def test_nonfunctional_secret_settings_validation():
     """
-    [REQ-NF05] シークレット厳格検証 (Pydantic Settings 起動時即死ガード) (正常系)
-    本番環境設定での必須シークレット充足時バリデーション成功検証
+    [REQ-NF05] [REQ-NF-V23-SEC-003] シークレット厳格検証 (Pydantic Settings 起動時即死ガード) (正常系)
+    本番環境設定での必須シークレット (TOKEN_ENCRYPTION_KEY 含む) 充足時バリデーション成功検証
     """
     from app.core.config import Settings, settings
 
-    assert settings.APP_VERSION == "2.2.0"
+    assert settings.APP_VERSION == "2.3.0"
     prod_settings = Settings(
         ENV="production",
         DEBUG=False,
@@ -165,16 +165,18 @@ def test_nonfunctional_secret_settings_validation():
         STRAVA_CLIENT_SECRET="valid-strava-secret",
         STRAVA_REFRESH_TOKEN="valid-strava-refresh",
         GOOGLE_PLACES_API_KEY="valid-places-key",
+        TOKEN_ENCRYPTION_KEY="valid-token-encryption-key-v23",
     )
     assert prod_settings.ENV == "production"
     assert prod_settings.DEBUG is False
+    assert len(prod_settings.get_fernet_key()) == 44
 
 
 def test_nonfunctional_secret_settings_missing_fail_fast_error():
     """
-    [REQ-NF05] シークレット厳格検証 (Pydantic Settings 起動時即死ガード) (異常系)
+    [REQ-NF05] [REQ-NF-V23-SEC-003] シークレット厳格検証 (Pydantic Settings 起動時即死ガード) (異常系)
     @test_type: negative
-    本番環境設定で必須シークレット欠落・プレースホルダー指定時に起動時即死することの検証
+    本番環境設定で必須シークレット (TOKEN_ENCRYPTION_KEY 含む) 欠落・プレースホルダー指定時に起動時即死することの検証
     """
     from app.core.config import Settings
 
@@ -188,8 +190,23 @@ def test_nonfunctional_secret_settings_missing_fail_fast_error():
             STRAVA_CLIENT_SECRET="sec",
             STRAVA_REFRESH_TOKEN="ref",
             GOOGLE_PLACES_API_KEY="key",
+            TOKEN_ENCRYPTION_KEY="valid-token-encryption-key-v23",
         )
     assert "INTERNAL_AI_TOKEN" in str(exc_token.value)
+
+    with pytest.raises(ValidationError) as exc_enc_key:
+        Settings(
+            ENV="production",
+            DEBUG=False,
+            INTERNAL_AI_TOKEN="valid-internal-token-xyz",
+            IAP_AUDIENCE="/projects/123/global/backendServices/456",
+            STRAVA_CLIENT_ID="123",
+            STRAVA_CLIENT_SECRET="sec",
+            STRAVA_REFRESH_TOKEN="ref",
+            GOOGLE_PLACES_API_KEY="key",
+            TOKEN_ENCRYPTION_KEY="",
+        )
+    assert "TOKEN_ENCRYPTION_KEY" in str(exc_enc_key.value)
 
     with pytest.raises(ValidationError) as exc_db:
         Settings(DATABASE_URL="   ")

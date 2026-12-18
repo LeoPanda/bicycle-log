@@ -1,7 +1,8 @@
-from datetime import datetime
 from typing import Optional
 
 from pydantic import BaseModel, ConfigDict
+
+from app.schemas.activity import JSTDatetime
 
 
 class BikeBase(BaseModel):
@@ -9,7 +10,7 @@ class BikeBase(BaseModel):
     name: str
     brand: Optional[str] = None
     model: Optional[str] = None
-    registered_at: Optional[datetime] = None
+    registered_at: Optional[JSTDatetime] = None
     notes: Optional[str] = None
     strava_gear_id: Optional[str] = None
 
@@ -21,7 +22,7 @@ class BikeUpdate(BaseModel):
     name: Optional[str] = None
     brand: Optional[str] = None
     model: Optional[str] = None
-    registered_at: Optional[datetime] = None
+    registered_at: Optional[JSTDatetime] = None
     notes: Optional[str] = None
     strava_gear_id: Optional[str] = None
 
@@ -29,5 +30,5 @@ class BikeResponse(BikeBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    created_at: datetime
-    updated_at: datetime
+    created_at: JSTDatetime
+    updated_at: JSTDatetime

@@ -1,8 +1,9 @@
-from datetime import datetime
 from typing import TYPE_CHECKING, List, Optional
 
 from pydantic import NaiveDatetime
 from sqlmodel import Field, Relationship, SQLModel
+
+from app.core.datetime_utils import utc_now_naive
 
 if TYPE_CHECKING:
     from app.models.place import Place
@@ -18,8 +19,8 @@ class PlaceCategory(PlaceCategoryBase, table=True):
     __tablename__ = "place_categories"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    created_at: NaiveDatetime = Field(default_factory=datetime.now)
-    updated_at: NaiveDatetime = Field(default_factory=datetime.now)
+    created_at: NaiveDatetime = Field(default_factory=utc_now_naive)
+    updated_at: NaiveDatetime = Field(default_factory=utc_now_naive)
 
     places: List["Place"] = Relationship(back_populates="category")
 

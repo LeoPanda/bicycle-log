@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pencil, Check, Loader2 } from 'lucide-react';
+import { Check, Loader2, Pencil } from 'lucide-react';
+import { useToast } from '../../contexts/ToastContext';
 import { api } from '../../services/api';
 
 interface PlaceCommentBoxProps {
@@ -13,6 +14,7 @@ export const PlaceCommentBox: React.FC<PlaceCommentBoxProps> = ({
   initialComment,
   onSuccess,
 }) => {
+  const { showToast } = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [editingComment, setEditingComment] = useState('');
   const [saving, setSaving] = useState(false);
@@ -22,9 +24,11 @@ export const PlaceCommentBox: React.FC<PlaceCommentBoxProps> = ({
     try {
       await api.put(`/places/${placeId}`, { comment: editingComment.trim() || null });
       setIsEditing(false);
+      showToast('コメントを更新しました', 'success');
       onSuccess();
-    } catch (err: any) {
-      alert(`コメントの変更に失敗しました: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'コメントの変更に失敗しました';
+      showToast(`コメントの変更に失敗しました: ${msg}`, 'error');
     } finally {
       setSaving(false);
     }

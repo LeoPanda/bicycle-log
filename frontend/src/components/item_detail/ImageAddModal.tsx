@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Image as ImageIcon, X } from 'lucide-react';
+import { useToast } from '../../contexts/ToastContext';
 import { api } from '../../services/api';
 
 interface ImageAddModalProps {
@@ -15,6 +16,7 @@ export const ImageAddModal: React.FC<ImageAddModalProps> = ({
   onSuccess,
   selectedStayId,
 }) => {
+  const { showToast } = useToast();
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [webUrl, setWebUrl] = useState('');
   const [caption, setCaption] = useState('');
@@ -39,13 +41,15 @@ export const ImageAddModal: React.FC<ImageAddModalProps> = ({
       }
 
       await api.uploadImage(selectedStayId, formData);
+      showToast('写真を追加しました', 'success');
       setUploadFile(null);
       setWebUrl('');
       setCaption('');
       onSuccess();
       onClose();
-    } catch (err: any) {
-      alert(`Upload failed: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'アップロードに失敗しました';
+      showToast(`写真の追加に失敗しました: ${msg}`, 'error');
     } finally {
       setUploading(false);
     }

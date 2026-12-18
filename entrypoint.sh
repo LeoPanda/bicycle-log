@@ -30,6 +30,7 @@ fi
 
 echo "Running Alembic migrations..."
 alembic upgrade head
+export SKIP_LIFESPAN_MIGRATION=true
 
 # Litestream の監視下で FastAPI (uvicorn app.main:app) を実行
 if [ -n "$GCS_LITESTREAM_BACKUP_BUCKET" ]; then

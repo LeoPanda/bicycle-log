@@ -1,9 +1,9 @@
-from datetime import datetime
 from typing import List
 
 from fastapi import HTTPException, status
 from sqlmodel import Session, col, select
 
+from app.core.datetime_utils import utc_now_naive
 from app.models.category import PlaceCategory
 from app.models.place import Place
 from app.schemas.category import PlaceCategoryCreate, PlaceCategoryUpdate
@@ -38,7 +38,7 @@ def update_category(session: Session, category_id: int, cat_in: PlaceCategoryUpd
     cat_data = cat_in.model_dump(exclude_unset=True)
     for key, value in cat_data.items():
         setattr(cat, key, value)
-    cat.updated_at = datetime.now()
+    cat.updated_at = utc_now_naive()
 
     session.add(cat)
     session.commit()

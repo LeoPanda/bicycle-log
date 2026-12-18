@@ -2,16 +2,16 @@
   "schema_version": "3.0.0",
   "project_metadata": {
     "project_name": "bicycle-log",
-    "app_version": "2.2.0",
+    "app_version": "2.3.0",
     "deployment_profile": "Profile A: クラウド公開 (Cloud-Native Web Service)",
     "mock_mode": "DISABLED",
     "execution_mode": "GLOBAL_PLUGIN",
     "template_source": "~/.gemini/config/plugins/system-dev-pipeline",
-    "knowledge_hub_status": "SYNCED (Immutable Core v3.1.2 + Local Overlay)",
-    "current_branch": "revision/REV-2.2.001",
-    "updated_at": "2026-12-16T13:35:02.844958+09:00",
+    "knowledge_hub_status": "SYNCED (Immutable Core v3.1.4 + Local Overlay)",
+    "current_branch": "revision/REV-2.3.001",
+    "updated_at": "2026-12-18T14:19:49.318821+09:00",
     "updated_by": "conductor",
-    "md_checksum": "sha256:48df833331011bfd80859d6b7e35ab531b0e65d12909a50cb7c28dd4d7b18e31",
+    "md_checksum": "sha256:47f09bfe6116033edb78d9a17fdd09eec851b45f5db025982a12e3d5268aa33e",
     "session_mode": "DEV_PIPELINE",
     "capability_traits": [
       "local-api"
@@ -213,45 +213,45 @@
       "high": 0,
       "medium": 4,
       "low": 3,
-      "report_path": "docs/reports/基本設計レビュー結果報告書_v2.2.0.md",
-      "updated_at": "2026-12-16T12:17:02.132247+09:00"
+      "report_path": "docs/reports/基本設計レビュー結果報告書_v2.3.0.md",
+      "updated_at": "2026-12-17T16:09:15.019237+09:00"
     },
     "code_review": {
       "verdict": "CLEAN",
       "critical": 0,
       "high": 0,
       "medium": 0,
-      "low": 0,
-      "report_path": "docs/reports/コード品質レビュー及びリファクタリング提案書_v2.2.0.md",
-      "updated_at": "2026-12-16T12:33:36.049463+09:00"
+      "low": 5,
+      "report_path": "docs/reports/コード品質レビュー及びリファクタリング提案書_v2.3.0.md",
+      "updated_at": "2026-12-18T13:54:11.395478+09:00"
     },
     "system_review": {
       "verdict": "RELEASE APPROVED",
       "critical": 0,
       "high": 0,
       "medium": 0,
-      "low": 2,
-      "report_path": "docs/reports/システム総合レビュー結果報告書_v2.2.0.md",
-      "updated_at": "2026-12-16T13:34:52.550730+09:00"
+      "low": 3,
+      "report_path": "docs/reports/システム総合レビュー結果報告書_v2.3.0.md",
+      "updated_at": "2026-12-18T13:58:51.820063+09:00"
     }
   },
   "metrics_summary": {
-    "total_score": 72.4,
-    "grade": "B (標準 / Acceptable)",
+    "total_score": 58.7,
+    "grade": "D (規約不適合 / Warning)",
     "category_scores": {
-      "resource": 12.66,
-      "quality": 34.79,
-      "evolution": 7.0,
+      "resource": 13.4,
+      "quality": 24.82,
+      "evolution": 2.45,
       "governance": 18.0
     },
-    "total_tokens": 25623604,
-    "total_tool_calls": 5488,
-    "net_loc": 29571,
-    "last_collected_at": "2026-12-16T13:35:02.844427+09:00"
+    "total_tokens": 37819178,
+    "total_tool_calls": 8192,
+    "net_loc": 50132,
+    "last_collected_at": "2026-12-18T13:58:57.575209+09:00"
   },
   "revisions": {
-    "current_revision_status": "ACTIVE",
-    "active_revision_id": "REV-2.2.001",
+    "current_revision_status": "IDLE",
+    "active_revision_id": null,
     "current_turn": 1,
     "history": [
       {
@@ -319,6 +319,28 @@
         "started_at": "2026-10-28T12:56:37.334400+09:00",
         "completed_at": "2026-10-28T12:58:58.209533+09:00",
         "branch": "revision/REV-20261028-03"
+      },
+      {
+        "id": "REV-2.2.001",
+        "title": "system-dev-pipeline V3.1.3 準拠改修 (v2.2.0)",
+        "version": "2.2.0",
+        "turn": "1",
+        "author": "conductor",
+        "status": "COMPLETED",
+        "started_at": "2026-12-16T13:35:02.844958+09:00",
+        "completed_at": "2026-12-16T13:54:13.228033+09:00",
+        "branch": "revision/REV-2.2.001"
+      },
+      {
+        "id": "REV-2.3.001",
+        "title": "v2.3.0 総合改訂（高低差断面＋地図同期、当日気象、名前付き除外拠点・一括集約、Strava OAuth/同期ガードレール、PWA/セキュリティ強化）",
+        "version": "2.3.0",
+        "turn": "1",
+        "author": "conductor",
+        "status": "COMPLETED",
+        "started_at": "2026-12-18T13:58:57.693816+09:00",
+        "completed_at": "2026-12-18T14:19:49.317972+09:00",
+        "branch": "revision/REV-2.3.001"
       }
     ],
     "rev_phases": {
@@ -326,7 +348,7 @@
         "title": "要件・設計・契約フィクスチャ精査",
         "status": "COMPLETED",
         "approved": true,
-        "approved_at": "2026-12-16T12:21:18.738345+09:00",
+        "approved_at": "2026-12-17T18:08:51.451038+09:00",
         "approver": "user"
       },
       "REV_2": {
@@ -341,7 +363,7 @@
         "title": "開発サーバー起動・ユーザー実機レビュー・改修",
         "status": "COMPLETED",
         "approved": true,
-        "approved_at": "2026-12-16T13:24:21.751119+09:00",
+        "approved_at": "2026-12-18T13:31:28.111360+09:00",
         "approver": "user"
       },
       "REV_5": {

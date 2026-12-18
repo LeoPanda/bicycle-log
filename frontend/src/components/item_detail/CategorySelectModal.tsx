@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Tag as TagIcon, Loader2, X, Check } from 'lucide-react';
+import { Check, Loader2, Tag as TagIcon, X } from 'lucide-react';
+import { useToast } from '../../contexts/ToastContext';
 import { api } from '../../services/api';
 
 interface CategorySelectModalProps {
   currentCategoryId: number | null;
-  placeId: number;
+  placeId: string | number;
   isOpen: boolean;
   onClose: () => void;
   onSuccess: () => void;
@@ -17,6 +18,7 @@ export const CategorySelectModal: React.FC<CategorySelectModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { showToast } = useToast();
   const [categories, setCategories] = useState<any[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(currentCategoryId);
@@ -28,9 +30,12 @@ export const CategorySelectModal: React.FC<CategorySelectModalProps> = ({
     setLoadingCategories(true);
     api.get<any[]>('/place-categories')
       .then((res) => setCategories(res))
-      .catch((err) => console.error('Failed to load categories:', err))
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : 'カテゴリの読み込みに失敗しました';
+        showToast(msg, 'error');
+      })
       .finally(() => setLoadingCategories(false));
-  }, [isOpen, currentCategoryId]);
+  }, [isOpen, currentCategoryId, showToast]);
 
   if (!isOpen) return null;
 
@@ -39,10 +44,12 @@ export const CategorySelectModal: React.FC<CategorySelectModalProps> = ({
     setSavingCategory(true);
     try {
       await api.put(`/places/${placeId}`, { category_id: selectedCategoryId });
+      showToast('カテゴリを変更しました', 'success');
       onSuccess();
       onClose();
-    } catch (err: any) {
-      alert(`カテゴリの変更に失敗しました: ${err.message}`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'カテゴリの変更に失敗しました';
+      showToast(`カテゴリの変更に失敗しました: ${msg}`, 'error');
     } finally {
       setSavingCategory(false);
     }

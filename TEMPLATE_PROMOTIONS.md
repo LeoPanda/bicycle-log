@@ -21,6 +21,7 @@
 | PROP-001 | PAT-SYS-007 | skeletons/profile-a/, rules/AGENTS.md | CI・スケルトン・シナリオテスト整合性担保規約 | ✅ PASS (統合済み) | UPSTREAMED (統合済み) | 2026-10-31 |
 | PROP-002 | PAT-SYS-008 | rules/AGENTS.md, scripts/state_manager.py | フェーズ・ステージ境界厳格遵守および状態台帳完全性監査規約 | ✅ PASS (統合済み) | UPSTREAMED (統合済み) | 2026-10-31 |
 | PROP-003 | PAT-DOC-003 | rules/AGENTS.md, scripts/harness_guard.py | Mermaid特殊記号・括弧クォート強制および静的監査規約 | ✅ PASS (統合済み) | UPSTREAMED (統合済み) | 2026-10-31 |
+| PROP-004 | PAT-SYS-017 | templates/システム改訂運用基準書.md, skills/dev-review-system/SKILL.md, rules/AGENTS.md | コンテナ構成・依存関係変更時のREV-5条件付き本番イメージビルド検証規約 | ✅ PASS (Semantic Auditor 4大関門クリア) | [x] 承認済み (Local Overlay 反映) | 2026-12-18 |
 
 ---
 
@@ -37,6 +38,17 @@
   - `skeletons/common/.github/workflows/ci.yml`: パス基準化および実スクリプト適合
   - `dev-phase1-setup`: ブラウンフィールド改訂時の `pyproject.toml` 欠落自動補完および `.gitignore` のロックファイル保護
 - **Central Knowledge Hub 状態**: `~/.gemini/knowledge-hub/archive/upstreamed/` へ統合完了 (`UPSTREAMED (統合済み)`)
+
+### [PROP-004]: コンテナ構成・依存関係変更時のREV-5条件付き本番イメージビルド検証規約
+- **原票ID**: `CLAIM-20261218-bicycle-log-PAT-SYS-017` (./promotions/CLAIM-20261218-bicycle-log-PAT-SYS-017.md)
+- **参照WikiパターンID**: PAT-SYS-017 (./wiki/patterns/universal/PAT-SYS-017_conditional_prod_container_build_gate.md)
+- **関連エージェント/スキル**: `conductor` / `qa-engineer` / `dev-review-system`
+- **改訂動機・背景**:
+  - ローカル検証をホスト直接起動（`uvicorn` / `vite` 等）で行う運用が定着した一方、`Dockerfile*`・`entrypoint.sh`・依存関係定義を変更した改訂でも `REV-5` で本番イメージビルドを通さずに `REV-6` へ進める構造となっており、リリース後の Cloud Build 失敗による巻き戻し・再監査・再タグ付けの手戻りリスクがあったため。
+- **変更内容概要**:
+  - `templates/システム改訂運用基準書.md` / `skills/dev-review-system/SKILL.md`: 改訂差分にコンテナ構成や依存関係定義の変更が含まれる場合のみ、`REV-5` で本番 `Dockerfile` のローカル `docker build`（またはタグ付与前の先行リモートビルド検証）を必須ゲート化
+  - `rules/AGENTS.md`: ホスト直接起動運用時の条件付き本番ビルド分岐（日常改訂時は開発コンテナ常時起動不要）を明文化
+- **Central Knowledge Hub 状態**: `~/.gemini/knowledge-hub/overlay/LOCAL_FEEDBACK_RULES.md` (`~/.gemini/config/rules/LOCAL_FEEDBACK_RULES.md`) へ反映済み (`ACTIVE_OVERLAY`)
 
 ### [PROP-002]: フェーズ・ステージ境界厳格遵守および状態台帳完全性監査規約
 - **原票ID**: `CLAIM-20261028-bicycle-log-PAT-SYS-008` (./promotions/CLAIM-20261028-bicycle-log-PAT-SYS-008.md)
