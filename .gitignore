@@ -31,6 +31,7 @@ build/
 !package-lock.json
 !tsconfig.json
 !project_state.json
+!tests/fixtures/**/*.json
 
 # OS / IDE
 .DS_Store

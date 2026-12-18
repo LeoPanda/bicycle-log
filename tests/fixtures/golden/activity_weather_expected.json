@@ -1,0 +1,18 @@
+{
+  "activity_start_utc": "2026-08-23T00:30:00+00:00",
+  "elapsed_time_sec": 7200,
+  "jst_window_hours": ["09:00", "10:00", "11:00", "12:00"],
+  "expected": {
+    "status": "ok",
+    "weather_code": 61,
+    "weather_label": "小雨",
+    "temp_max_c": 31.5,
+    "temp_min_c": 27.1,
+    "humidity_max_pct": 68,
+    "humidity_min_pct": 55,
+    "wind_speed_max_ms": 6.2,
+    "wind_direction_max_deg": 180,
+    "wind_speed_min_ms": 3.0,
+    "wind_direction_min_deg": 140
+  }
+}
